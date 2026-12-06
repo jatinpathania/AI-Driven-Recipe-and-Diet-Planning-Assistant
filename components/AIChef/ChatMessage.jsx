@@ -87,6 +87,10 @@ function RecipeCard({ recipe }) {
                                     </span>
                                 ))}
                             </div>
+                            {/* "Serves 2. …": the servings the stats are per, and any diet adaptation. */}
+                            {recipe.description && (
+                                <p className="mt-2 text-xs leading-relaxed text-[var(--text-muted)]">{recipe.description}</p>
+                            )}
                         </div>
                         <button
                             type="button"
