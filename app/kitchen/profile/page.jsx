@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { User, BookOpen, ChefHat, Flame, Zap, LogOut, Loader2, ArrowRight, Settings, X } from 'lucide-react'
+import { User, BookOpen, ChefHat, Flame, Zap, LogOut, Loader2, ArrowRight, Settings, X, Lock } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useSession, signOut } from 'next-auth/react'
 import Image from 'next/image'
@@ -27,7 +27,6 @@ const ProfilePage = () => {
     const [showLogoutConfirm, setShowLogoutConfirm] = useState(false)
 
     const [showSettings, setShowSettings] = useState(false)
-    const [usernameInput, setUsernameInput] = useState('')
     const [fullNameInput, setFullNameInput] = useState('')
     const [bioInput, setBioInput] = useState('')
     const [isSavingSettings, setIsSavingSettings] = useState(false)
@@ -39,43 +38,33 @@ const ProfilePage = () => {
         setTimeout(() => setToast(null), 3000)
     }
 
+    // Only the full name and bio are editable; the username is fixed.
     const handleSaveSettings = async () => {
-        if (!usernameInput.trim()) {
-            setErrorMsg("Username cannot be empty")
-            return
-        }
-
         setIsSavingSettings(true)
         setErrorMsg("")
 
         try {
             if (!isGuest) {
-                const response = await updateUserProfile({ 
-                    username: usernameInput.trim(),
+                const response = await updateUserProfile({
                     fullName: fullNameInput.trim(),
                     bio: bioInput.trim()
                 })
                 if (response?.success) {
                     if (userData) {
-                        setUserData(prev => ({ 
-                            ...prev, 
-                            username: response.data?.username || usernameInput.trim(),
-                            fullName: response.data?.fullName || fullNameInput.trim(),
-                            bio: response.data?.bio || bioInput.trim()
+                        setUserData(prev => ({
+                            ...prev,
+                            fullName: response.data?.fullName ?? fullNameInput.trim(),
+                            bio: response.data?.bio ?? bioInput.trim()
                         }))
                     }
-                    localStorage.setItem('username', usernameInput.trim())
-                    localStorage.setItem('flavourai_username', usernameInput.trim())
                     triggerToast("Profile updated successfully!")
                     setTimeout(() => {
                         window.location.reload()
                     }, 1000)
                 } else {
-                    setErrorMsg(response?.message || "Failed to update username")
+                    setErrorMsg(response?.message || "Failed to update profile")
                 }
             } else {
-                localStorage.setItem('flavourai_username', usernameInput.trim())
-                localStorage.setItem('username', usernameInput.trim())
                 localStorage.setItem('flavourai_fullname', fullNameInput.trim())
                 localStorage.setItem('flavourai_bio', bioInput.trim())
                 triggerToast("Profile updated successfully!")
@@ -191,10 +180,8 @@ const ProfilePage = () => {
                     </div>
                     <div className="flex items-center gap-3">
                         <button onClick={() => {
-                            const currentUsername = userData?.username || session?.user?.username || emailAuthData?.username || '';
                             const currentFullName = isGuest ? guestFullName : (userData?.fullName || session?.user?.name || '');
                             const currentBio = isGuest ? guestBio : (userData?.bio || '');
-                            setUsernameInput(currentUsername || localStorage.getItem('flavourai_username') || '');
                             setFullNameInput(currentFullName || '');
                             setBioInput(currentBio || '');
                             setErrorMsg('');
@@ -325,18 +312,22 @@ const ProfilePage = () => {
                             </div>
                             <div className="space-y-4 text-xs">
                                 <div>
-                                    <label className="text-[#829A8B] font-semibold uppercase tracking-wider text-[10px] block mb-1.5">Chef Username</label>
-                                    <input type="text" value={usernameInput} onChange={e => setUsernameInput(e.target.value)}
-                                        className="w-full bg-[#111A14] border border-[#1A271E] rounded-lg p-2.5 text-gray-200 outline-none focus:border-[#10B981]" />
+                                    <label htmlFor="profile-username" className="text-[#829A8B] font-semibold uppercase tracking-wider text-[10px] block mb-1.5">Chef Username</label>
+                                    <div className="relative">
+                                        <input id="profile-username" type="text" value={displayName} readOnly disabled aria-describedby="profile-username-hint"
+                                            className="w-full bg-[#111A14]/60 border border-[#1A271E] rounded-lg p-2.5 pr-9 text-gray-400 outline-none cursor-not-allowed" />
+                                        <Lock size={13} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#829A8B]" aria-hidden="true" />
+                                    </div>
+                                    <p id="profile-username-hint" className="mt-1 text-[10px] text-[#829A8B]">Your username can&apos;t be changed.</p>
                                 </div>
                                 <div>
-                                    <label className="text-[#829A8B] font-semibold uppercase tracking-wider text-[10px] block mb-1.5">Full Name</label>
-                                    <input type="text" value={fullNameInput} onChange={e => setFullNameInput(e.target.value)}
+                                    <label htmlFor="profile-fullname" className="text-[#829A8B] font-semibold uppercase tracking-wider text-[10px] block mb-1.5">Full Name</label>
+                                    <input id="profile-fullname" type="text" value={fullNameInput} onChange={e => setFullNameInput(e.target.value)} maxLength={60}
                                         className="w-full bg-[#111A14] border border-[#1A271E] rounded-lg p-2.5 text-gray-200 outline-none focus:border-[#10B981]" placeholder="e.g. John Doe" />
                                 </div>
                                 <div>
-                                    <label className="text-[#829A8B] font-semibold uppercase tracking-wider text-[10px] block mb-1.5">Cooking Bio / Dietary Preference</label>
-                                    <textarea value={bioInput} onChange={e => setBioInput(e.target.value)}
+                                    <label htmlFor="profile-bio" className="text-[#829A8B] font-semibold uppercase tracking-wider text-[10px] block mb-1.5">Cooking Bio / Dietary Preference</label>
+                                    <textarea id="profile-bio" value={bioInput} onChange={e => setBioInput(e.target.value)} maxLength={300}
                                         rows={3}
                                         className="w-full bg-[#111A14] border border-[#1A271E] rounded-lg p-2.5 text-gray-200 outline-none focus:border-[#10B981] resize-none" placeholder="e.g. Vegetarian, keto diet, love spicy foods!" />
                                 </div>
