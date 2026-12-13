@@ -1,7 +1,7 @@
 # FlavourAI backend + web app
 
 Next.js 16 (App Router, React 19, React Compiler on) serving both the web app and the JSON API.
-Deployed on Vercel at https://flavourai.vercel.app. Plain JavaScript (no TypeScript); `@/` maps to the repo root.
+Deployed on Vercel at https://flavour-ai.vercel.app. Plain JavaScript (no TypeScript); `@/` maps to the repo root.
 
 The mobile app (Expo) lives in a separate repo next to this one: `../Frontend`
 (github.com/jatinpathania/FlavourAI-Mobile). It calls this API over HTTPS, so **the API is a public contract now**.

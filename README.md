@@ -8,7 +8,7 @@
 
 Tell it what's in your fridge, what you're craving, or what your goal is — FlavourAI cooks up the recipe, plans your week, and keeps count of your calories.
 
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-flavourai.vercel.app-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://flavourai.vercel.app)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-flavour--ai.vercel.app-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://flavour-ai.vercel.app)
 [![Mobile App](https://img.shields.io/badge/Mobile%20App-FlavourAI--Mobile-4630EB?style=for-the-badge&logo=expo&logoColor=white)](https://github.com/jatinpathania/FlavourAI-Mobile)
 
 ![Next.js](https://img.shields.io/badge/Next.js_16-000000?style=flat-square&logo=nextdotjs&logoColor=white)
@@ -67,7 +67,7 @@ Tell it what's in your fridge, what you're craving, or what your goal is — Fla
             MongoDB     Gemini    Cloudinary
 ```
 
-The web app and the mobile app share the same API, deployed at **https://flavourai.vercel.app/api**.
+The web app and the mobile app share the same API, deployed at **https://flavour-ai.vercel.app/api**.
 
 ### API overview
 
@@ -136,7 +136,7 @@ SMTP_USER=you@gmail.com
 SMTP_PASS=your_16_char_app_password          # myaccount.google.com/apppasswords
 # EMAIL_FROM_NAME="Flavour AI"               (optional)
 # EMAIL_REPLY_TO=you@gmail.com               (optional)
-# APP_URL=https://flavourai.vercel.app       (optional, link in the email footer)
+# APP_URL=https://flavour-ai.vercel.app       (optional, link in the email footer)
 # SMTP_HOST=smtp.gmail.com  SMTP_PORT=465    (optional, for another provider)
 ```
 
