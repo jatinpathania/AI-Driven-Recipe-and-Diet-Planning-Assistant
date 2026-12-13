@@ -1,113 +1,65 @@
-import connectDB from '@/lib/db/connectDB';
 import CalorieLog from '@/lib/models/CalorieLog';
-import { NextResponse } from 'next/server';
+import { fail, getUser, notAuthorized, ok, serverError } from '@/lib/server/apiRoute';
 
-const getStartOfDay = (date) => {
-    const d = new Date(date);
+/**
+ * GET  /api/calories?date=YYYY-MM-DD   the signed-in user's log for that day (default today)
+ * POST /api/calories  body: { date?, food }   add a food entry to that day's log
+ *
+ * → { success, data: CalorieLog }. Signed-in users only; the owner comes from
+ * the token, never from the request.
+ */
+
+const startOfDay = (value) => {
+    const d = new Date(value || Date.now());
+    if (Number.isNaN(d.getTime())) return null;
     d.setHours(0, 0, 0, 0);
     return d;
 };
 
-const getEndOfDay = (date) => {
-    const d = new Date(date);
-    d.setHours(23, 59, 59, 999);
-    return d;
-};
+// One log per user per day, created the first time it's read or written.
+const logFor = (userId, date) =>
+    CalorieLog.findOneAndUpdate(
+        { userId, date },
+        { $setOnInsert: { foods: [], dailyGoal: 2000 } },
+        { upsert: true, new: true }
+    );
 
 export async function POST(request) {
-    try{
-        await connectDB();
-        const { userId, guestId, date, food } = await request.json();
+    try {
+        const user = await getUser(request);
+        if (!user) return notAuthorized();
 
-        const logDate = getStartOfDay(date || new Date());
-
-        // Find or create calorie log for the day
-        let query = { date: logDate };
-        if(userId){
-            query.userId = userId;
-        } else if (guestId) {
-            query.guestId = guestId;
-        } else {
-            return NextResponse.json(
-                { message: 'userId or guestId required' },
-                { status: 400 }
-            );
+        let body;
+        try {
+            body = await request.json();
+        } catch {
+            return fail('Invalid JSON body', 400);
         }
 
-        let calorieLog = await CalorieLog.findOne(query);
+        const date = startOfDay(body?.date);
+        if (!date) return fail('Invalid date', 400);
+        if (!body?.food || typeof body.food !== 'object') return fail('Food entry is required', 400);
 
-        if (!calorieLog) {
-            const logData = {
-                date: logDate,
-                foods: [],
-                dailyGoal: 2000
-            };
-            if (userId) {
-                logData.userId = userId;
-            } else {
-                logData.guestId = guestId;
-            }
-            calorieLog = await CalorieLog.create(logData);
-        }
-
-        // Add food entry
-        calorieLog.foods.push(food);
+        const calorieLog = await logFor(user._id, date);
+        calorieLog.foods.push(body.food);
         await calorieLog.save();
 
-        return NextResponse.json(calorieLog, { status: 200 });
+        return ok(calorieLog);
     } catch (error) {
-        return NextResponse.json(
-            { message: error.message },
-            { status: 500 }
-        );
+        return serverError(error, 'Add calorie entry');
     }
 }
 
 export async function GET(request) {
     try {
-        await connectDB();
+        const user = await getUser(request);
+        if (!user) return notAuthorized();
 
-        const { searchParams } = new URL(request.url);
-        const userId = searchParams.get('userId');
-        const guestId = searchParams.get('guestId');
-        const date = searchParams.get('date');
+        const date = startOfDay(new URL(request.url).searchParams.get('date'));
+        if (!date) return fail('Invalid date', 400);
 
-        const logDate = getStartOfDay(date || new Date());
-
-        let query = { date: logDate };
-        if (userId) {
-            query.userId = userId;
-        } else if (guestId) {
-            query.guestId = guestId;
-        } else {
-            return NextResponse.json(
-                { message: 'userId or guestId required' },
-                { status: 400 }
-            );
-        }
-
-        let calorieLog = await CalorieLog.findOne(query);
-
-        // Create empty log if doesn't exist
-        if (!calorieLog) {
-            const logData = {
-                date: logDate,
-                foods: [],
-                dailyGoal: 2000
-            };
-            if (userId) {
-                logData.userId = userId;
-            } else {
-                logData.guestId = guestId;
-            }
-            calorieLog = await CalorieLog.create(logData);
-        }
-
-        return NextResponse.json(calorieLog, { status: 200 });
+        return ok(await logFor(user._id, date));
     } catch (error) {
-        return NextResponse.json(
-            { message: error.message },
-            { status: 500 }
-        );
+        return serverError(error, 'Get calorie log');
     }
 }

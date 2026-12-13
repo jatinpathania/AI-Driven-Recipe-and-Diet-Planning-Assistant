@@ -1,63 +1,60 @@
-import connectDB from '@/lib/db/connectDB';
 import MealPlan from '@/lib/models/MealPlan';
-import { NextResponse } from 'next/server';
+import { fail, getUser, isId, notAuthorized, ok, ownsRecipes, serverError } from '@/lib/server/apiRoute';
+
+/**
+ * PUT    /api/meal-plans/:id  body: { meals }   replace the plan's meals
+ * DELETE /api/meal-plans/:id
+ *
+ * Only the plan's owner can touch it; anyone else gets 404.
+ */
 
 export async function PUT(request, { params }) {
     const { id } = await params;
     try {
-        await connectDB();
+        const user = await getUser(request);
+        if (!user) return notAuthorized();
+        if (!isId(id)) return fail('Meal plan not found', 404);
 
-        const { meals } = await request.json();
-
-        const mealPlan = await MealPlan.findById(id);
-
-        if (!mealPlan) {
-            return NextResponse.json(
-                { message: 'Meal plan not found' },
-                { status: 404 }
-            );
+        let body;
+        try {
+            body = await request.json();
+        } catch {
+            return fail('Invalid JSON body', 400);
         }
+        const { meals } = body || {};
+        if (meals !== undefined && !Array.isArray(meals)) return fail('meals must be an array', 400);
+
+        const mealPlan = await MealPlan.findOne({ _id: id, userId: user._id });
+        if (!mealPlan) return fail('Meal plan not found', 404);
 
         if (meals) {
+            if (!(await ownsRecipes(user._id, meals.map((m) => m?.recipeId)))) {
+                return fail('Recipe not found', 404);
+            }
             mealPlan.meals = meals;
         }
 
         await mealPlan.save();
         const updatedPlan = await MealPlan.findById(mealPlan._id).populate('meals.recipeId');
 
-        return NextResponse.json(updatedPlan, { status: 200 });
+        return ok(updatedPlan);
     } catch (error) {
-        return NextResponse.json(
-            { message: error.message },
-            { status: 500 }
-        );
+        return serverError(error, 'Update meal plan');
     }
 }
 
 export async function DELETE(request, { params }) {
     const { id } = await params;
     try {
-        await connectDB();
+        const user = await getUser(request);
+        if (!user) return notAuthorized();
+        if (!isId(id)) return fail('Meal plan not found', 404);
 
-        const mealPlan = await MealPlan.findById(id);
+        const deleted = await MealPlan.findOneAndDelete({ _id: id, userId: user._id });
+        if (!deleted) return fail('Meal plan not found', 404);
 
-        if (!mealPlan) {
-            return NextResponse.json(
-                { message: 'Meal plan not found' },
-                { status: 404 }
-            );
-        }
-
-        await mealPlan.deleteOne();
-
-        return NextResponse.json(
-            { message: 'Meal plan deleted successfully' },
-            { status: 200 }
-        );
+        return ok(null, 200, 'Meal plan deleted successfully');
     } catch (error) {
-        return NextResponse.json(
-            { message: error.message },
-            { status: 500 }
-        );
+        return serverError(error, 'Delete meal plan');
     }
 }

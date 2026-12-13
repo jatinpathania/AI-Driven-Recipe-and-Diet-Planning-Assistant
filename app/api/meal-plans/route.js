@@ -1,103 +1,64 @@
-import connectDB from '@/lib/db/connectDB';
 import MealPlan from '@/lib/models/MealPlan';
-import { NextResponse } from 'next/server';
+import { fail, getUser, notAuthorized, ok, serverError } from '@/lib/server/apiRoute';
 
-const getStartOfWeek = (date) => {
-    const d = new Date(date);
+/**
+ * GET  /api/meal-plans?weekOf=YYYY-MM-DD   the signed-in user's plan for that week
+ *      (an empty template with isNew: true if there is none yet)
+ * POST /api/meal-plans  body: { weekOf? }  the plan for that week, created if missing
+ *
+ * Signed-in users only; the owner comes from the token, never from the request.
+ */
+
+// Monday 00:00 of the week containing `value`. The time is cleared so the
+// same week always maps to the same key (it used to keep the current time,
+// so a saved plan was never found again).
+const startOfWeek = (value) => {
+    const d = new Date(value || Date.now());
+    if (Number.isNaN(d.getTime())) return null;
     const day = d.getDay();
-    const diff = d.getDate() - day + (day === 0 ? -6 : 1);
-    return new Date(d.setDate(diff));
+    d.setDate(d.getDate() - day + (day === 0 ? -6 : 1));
+    d.setHours(0, 0, 0, 0);
+    return d;
 };
 
 export async function POST(request) {
     try {
-        await connectDB();
+        const user = await getUser(request);
+        if (!user) return notAuthorized();
 
-        const { userId, guestId, weekOf } = await request.json();
-
-        const startOfWeek = getStartOfWeek(weekOf || new Date());
-
-        let query = { weekOf: startOfWeek };
-        if (userId) {
-            query.userId = userId;
-        } else if (guestId) {
-            query.guestId = guestId;
-        } else {
-            return NextResponse.json(
-                { message: 'userId or guestId required' },
-                { status: 400 }
-            );
+        let body = {};
+        try {
+            body = await request.json();
+        } catch {
+            // an empty body means "this week"
         }
 
-        let mealPlan = await MealPlan.findOne(query).populate('meals.recipeId');
+        const weekOf = startOfWeek(body?.weekOf);
+        if (!weekOf) return fail('Invalid weekOf date', 400);
 
-        if (mealPlan) {
-            return NextResponse.json(mealPlan, { status: 200 });
-        }
+        const existing = await MealPlan.findOne({ userId: user._id, weekOf }).populate('meals.recipeId');
+        if (existing) return ok(existing);
 
-        const planData = {
-            weekOf: startOfWeek,
-            meals: []
-        };
-
-        if (userId) {
-            planData.userId = userId;
-        } else {
-            planData.guestId = guestId;
-        }
-
-        mealPlan = await MealPlan.create(planData);
-        return NextResponse.json(mealPlan, { status: 201 });
+        const mealPlan = await MealPlan.create({ userId: user._id, weekOf, meals: [] });
+        return ok(mealPlan, 201);
     } catch (error) {
-        return NextResponse.json(
-            { message: error.message },
-            { status: 500 }
-        );
+        return serverError(error, 'Create meal plan');
     }
 }
 
 export async function GET(request) {
     try {
-        await connectDB();
+        const user = await getUser(request);
+        if (!user) return notAuthorized();
 
-        const { searchParams } = new URL(request.url);
-        const userId = searchParams.get('userId');
-        const guestId = searchParams.get('guestId');
-        const weekOf = searchParams.get('weekOf');
+        const weekOf = startOfWeek(new URL(request.url).searchParams.get('weekOf'));
+        if (!weekOf) return fail('Invalid weekOf date', 400);
 
-        const startOfWeek = getStartOfWeek(weekOf || new Date());
+        const mealPlan = await MealPlan.findOne({ userId: user._id, weekOf }).populate('meals.recipeId');
 
-        let query = { weekOf: startOfWeek };
-        if (userId) {
-            query.userId = userId;
-        } else if (guestId) {
-            query.guestId = guestId;
-        } else {
-            return NextResponse.json(
-                { message: 'userId or guestId required' },
-                { status: 400 }
-            );
-        }
-
-        const mealPlan = await MealPlan.findOne(query).populate('meals.recipeId');
-
-        // Instead of returning 404, return an empty template so the frontend doesn't throw an error for new users
-        if (!mealPlan) {
-            return NextResponse.json(
-                { 
-                    weekOf: startOfWeek,
-                    meals: [],
-                    isNew: true 
-                },
-                { status: 200 }
-            );
-        }
-
-        return NextResponse.json(mealPlan, { status: 200 });
+        // An empty template instead of a 404, so a new user's first week isn't an error.
+        return ok(mealPlan || { weekOf, meals: [], isNew: true });
     } catch (error) {
-        return NextResponse.json(
-            { message: error.message },
-            { status: 500 }
-        );
+        return serverError(error, 'Get meal plan');
     }
 }

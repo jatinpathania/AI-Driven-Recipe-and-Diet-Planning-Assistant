@@ -1,36 +1,30 @@
-import connectDB from '@/lib/db/connectDB';
 import CookingSession from '@/lib/models/CookingSession';
-import { NextResponse } from 'next/server';
+import { fail, getUser, isId, notAuthorized, ok, serverError } from '@/lib/server/apiRoute';
+
+/**
+ * PUT /api/cooking-sessions/:id/steps/:stepNumber   mark a step done
+ *
+ * Only the session's owner can; anyone else gets 404. Finishing the last step
+ * completes the session.
+ */
 
 export async function PUT(request, { params }) {
     const { id, stepNumber } = await params;
     try {
-        await connectDB();
+        const user = await getUser(request);
+        if (!user) return notAuthorized();
+        if (!isId(id)) return fail('Session not found', 404);
 
-        const session = await CookingSession.findById(id);
+        const session = await CookingSession.findOne({ _id: id, userId: user._id });
+        if (!session) return fail('Session not found', 404);
 
-        if (!session) {
-            return NextResponse.json(
-                { message: 'Session not found' },
-                { status: 404 }
-            );
-        }
-
-        const step = session.steps.find(s => s.stepNumber === parseInt(stepNumber));
-
-        if (!step) {
-            return NextResponse.json(
-                { message: 'Step not found' },
-                { status: 404 }
-            );
-        }
+        const step = session.steps.find((s) => s.stepNumber === parseInt(stepNumber, 10));
+        if (!step) return fail('Step not found', 404);
 
         step.completed = true;
         step.completedAt = new Date();
 
-        // Check if all steps are completed
-        const allCompleted = session.steps.every(s => s.completed);
-        if (allCompleted) {
+        if (session.steps.every((s) => s.completed)) {
             session.status = 'completed';
             session.completedAt = new Date();
         }
@@ -38,11 +32,8 @@ export async function PUT(request, { params }) {
         await session.save();
         const updatedSession = await CookingSession.findById(session._id).populate('recipeId');
 
-        return NextResponse.json(updatedSession, { status: 200 });
+        return ok(updatedSession);
     } catch (error) {
-        return NextResponse.json(
-            { message: error.message },
-            { status: 500 }
-        );
+        return serverError(error, 'Complete cooking step');
     }
 }
