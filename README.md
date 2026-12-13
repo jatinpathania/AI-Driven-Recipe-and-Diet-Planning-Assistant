@@ -1,184 +1,227 @@
-# FlavourAI – AI-Driven Recipe and Diet Planning Assistant
+<div align="center">
 
-**FlavourAI** is an intelligent, full-stack web application designed to help users discover personalized recipes and create balanced diet plans effortlessly.  
-By leveraging **Artificial Intelligence**, the app analyzes available ingredients, dietary preferences, and health goals to suggest nutritious and delicious meal options while tracking nutritional information in real-time.
+<img src="app/logo.png" alt="FlavourAI" width="420" />
 
----
+# FlavourAI
 
-## 🔍 Key Features
+### AI-Driven Recipe and Diet Planning Assistant
 
-- **🧠 AI-Powered Recipe Generator:**  
-  Get intelligent recipe suggestions based on ingredients you have, dietary preferences, and cooking skill level. The AI generates step-by-step cooking instructions with estimated preparation and cooking times.
+Tell it what's in your fridge, what you're craving, or what your goal is — FlavourAI cooks up the recipe, plans your week, and keeps count of your calories.
 
-- **🥗 Personalized Meal Planning:**  
-  Automatically create weekly or monthly meal plans aligned with user dietary goals (weight loss, muscle gain, balanced nutrition, etc.). Plan meals for breakfast, lunch, and dinner with variety and nutritional balance.
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-flavourai.vercel.app-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://flavourai.vercel.app)
+[![Mobile App](https://img.shields.io/badge/Mobile%20App-FlavourAI--Mobile-4630EB?style=for-the-badge&logo=expo&logoColor=white)](https://github.com/jatinpathania/FlavourAI-Mobile)
 
-- **🍽️ Smart Meal Decision Assistant:**  
-  Can't decide what to cook? Describe your mood, available time, and ingredients, and let the AI recommend the perfect dish with full recipe details.
+![Next.js](https://img.shields.io/badge/Next.js_16-000000?style=flat-square&logo=nextdotjs&logoColor=white)
+![React](https://img.shields.io/badge/React_19-20232A?style=flat-square&logo=react&logoColor=61DAFB)
+![MongoDB](https://img.shields.io/badge/MongoDB-47A248?style=flat-square&logo=mongodb&logoColor=white)
+![Gemini](https://img.shields.io/badge/Google_Gemini-8E75B2?style=flat-square&logo=googlegemini&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS_4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)
+![Cloudinary](https://img.shields.io/badge/Cloudinary-3448C5?style=flat-square&logo=cloudinary&logoColor=white)
 
-- **⚖️ Calorie & Nutrition Tracking:**  
-  Each recipe includes detailed nutritional breakdowns (calories, protein, carbs, fats, vitamins & minerals). Log your meals and track daily nutrient intake against your personal goals.
-
-- **❤️ Favorites & Recipe Management:**  
-  Save your favorite recipes, create a personal recipe collection, and organize them by meal type or cuisine. Rate and review recipes for future reference.
-
-- **👤 User Authentication & Profiles:**  
-  Secure JWT-based authentication with social login option (Gmail). Personalized user profiles to store dietary preferences, allergies, calorie targets, and cooking preferences.
-
-- **🍴 Virtual Cooking Sessions:**  
-  Interactive step-by-step cooking guidance with timer support. Track your progress through each recipe step and get suggestions for recipe variations.
+</div>
 
 ---
 
-## 💡 Use Case
-This app is especially helpful for:
-- **Home Cooks & Busy Parents:** Quick recipe ideas using available ingredients without wasting food.  
-- **Fitness Enthusiasts:** Detailed meal planning with calorie and macro tracking for fitness goals.  
-- **Health-Conscious Individuals:** Dietary restriction management (vegetarian, vegan, gluten-free, low-carb, etc.).  
-- **Nutrition Seekers:** Understanding nutritional content and making informed dietary choices.
+## ✨ Features
+
+| | |
+|---|---|
+| 🧠 **Kitchen AI chat** | Ask anything about food and cooking. Answers are grounded in a curated recipe & kitchen-tips knowledge base (RAG) and stay on topic — non-cooking questions get a polite refusal. |
+| 🍳 **Recipe generator** | Turn the ingredients you have into a full recipe: ingredients, step-by-step method, timings, servings, and nutrition. |
+| 🗓️ **Weekly meal plans** | Pick the vegetables you have and the days to cover, and the AI plans dishes for the week around them and your diet — with calories for every dish. |
+| ⚖️ **Calorie tracking** | Log meals and track your daily intake against a daily calorie goal. |
+| ❤️ **Recipes & favourites** | Save recipes to your collection, with photos — your own uploads, or an openly licensed photo of the dish found automatically. |
+| 👩‍🍳 **Cooking sessions** | Cook along step by step with built-in timers, while your screen stays awake. |
+| 🔐 **Accounts** | Email sign-up with a 6-digit verification code, Google sign-in, password reset by email, and a personal profile. Guests get 3 free AI prompts. |
 
 ---
 
 ## 🛠️ Tech Stack
 
-### **Frontend**
-- **Framework:** Next.js 16.0.1 (with Turbopack)
-- **UI Library:** React 19.2.0
-- **Styling:** Tailwind CSS 4.1.17, PostCSS
-- **Animations:** Framer Motion, Motion React
-- **Icons:** Lucide React
-- **Component Library:** Radix UI, Shadcn/ui patterns
-- **State Management & Auth:** NextAuth.js 4.24.13
-
-### **Backend**
-- **Runtime:** Node.js with Next.js API Routes
-- **Database:** MongoDB 8.19.3 with Mongoose ODM
-- **Authentication:** JWT & NextAuth.js (Google OAuth)
-- **File Storage:** Cloudinary (image uploads & management)
-- **Middleware:** Custom authentication middleware, CORS support
-
-### **AI & Third-Party APIs**
-- **AI Model:** Google Gemini (`gemini-3.5-flash-lite` by default, override with `GEMINI_MODEL`) via the Gemini API (uses `GEMINI_API_KEY`)
-- **Cooking-only scope:** the assistant answers only food and cooking questions; anything else gets a fixed refusal ([lib/ai/kitchen.js](lib/ai/kitchen.js))
-- **RAG knowledge base:** chat and ingredient-to-recipe answers are grounded in curated recipes and kitchen facts from [data/knowledge/](data/knowledge/), embedded with `gemini-embedding-001` and searched with MongoDB Atlas Vector Search ([lib/ai/retrieve.js](lib/ai/retrieve.js)). It never searches users' saved recipes.
-- **Calorie Estimation:** Integrated calorie calculation algorithms
-
-### **Development & Tools**
-- **Code Quality:** ESLint 9, Babel React Compiler
-- **Package Manager:** npm
-- **Environment:** .env.local for configuration management  
+| Layer | Tech |
+|---|---|
+| **Web app** | Next.js 16 (App Router, React Compiler), React 19, Tailwind CSS 4, Framer Motion, Radix UI, Lucide icons |
+| **API** | Next.js Route Handlers on Vercel |
+| **Database** | MongoDB Atlas + Mongoose, Atlas Vector Search for the knowledge base |
+| **AI** | Google Gemini (`gemini-3.5-flash-lite`), `gemini-embedding-001` embeddings for RAG |
+| **Auth** | JWT (email/password, used by the mobile app) + NextAuth (Google sign-in) |
+| **Media & email** | Cloudinary (images), Nodemailer over SMTP (verification codes) |
+| **Mobile** | Expo + React Native — see [FlavourAI-Mobile](https://github.com/jatinpathania/FlavourAI-Mobile) |
 
 ---
 
-## 📋 Project Structure
+## 📱 One backend, two apps
+
 ```
-├── app/                          # Next.js App Router
-│   ├── api/                      # API routes (auth, recipes, meals, etc.)
-│   ├── kitchen/                  # Protected dashboard pages
-│   ├── login/ & signup/          # Authentication pages
-│   └── page.js                   # Home page
-├── components/                   # Reusable React components
-│   ├── AIChef/                   # AI chat interface
-│   ├── Home/                     # Landing page components
-│   ├── Header/ & Footer/         # Layout components
-│   ├── Auth/                     # Authentication UI
-│   └── ui/                       # Generic UI components
-├── lib/                          # Utility functions & configurations
-│   ├── ai/                       # Gemini client (gemini.js) and kitchen prompts (kitchen.js)
-│   ├── config/                   # Cloudinary, uploads
-│   ├── db/                       # MongoDB connection
-│   ├── models/                   # Mongoose schemas
-│   └── middleware/               # Custom middleware
-├── context/                      # React Context (Guest User, Theme)
-└── utils/                        # Helper functions & API utilities
+ ┌──────────────────┐        ┌───────────────────────┐
+ │  Web app         │        │  Mobile app (Expo)    │
+ │  (this repo)     │        │  FlavourAI-Mobile     │
+ └────────┬─────────┘        └───────────┬───────────┘
+          │      HTTPS · JSON · JWT      │
+          └──────────────┬───────────────┘
+                         ▼
+          ┌──────────────────────────────┐
+          │  Next.js API  (app/api/*)    │
+          └──────┬──────────┬────────┬───┘
+                 ▼          ▼        ▼
+            MongoDB     Gemini    Cloudinary
 ```
+
+The web app and the mobile app share the same API, deployed at **https://flavourai.vercel.app/api**.
+
+### API overview
+
+| Area | Endpoints |
+|---|---|
+| **Auth** | `POST /api/auth/signup` · `/signup/verify` · `/signup/resend` · `POST /api/auth/login` · `GET /api/auth/me` · `POST /api/auth/password/forgot` · `/verify` · `/reset` · `/resend` |
+| **AI** | `POST /api/chat` · `POST /api/chat/generate-recipe` · `POST /api/chat/plan-week` |
+| **Recipes** | `GET` `POST /api/recipes` · `GET` `DELETE /api/recipes/:id` · `GET /api/recipes/photo` |
+| **Meal plans** | `GET` `POST /api/meal-plans` · `PUT` `DELETE /api/meal-plans/:id` · `POST /api/meal-plans/:id/meals` |
+| **Calories** | `GET` `POST /api/calories` · `GET` `POST /api/calories/log` |
+| **Cooking** | `GET` `POST /api/cooking-sessions` · `GET` `PUT` `DELETE /api/cooking-sessions/:id` · `PUT /api/cooking-sessions/:id/steps/:stepNumber` |
+| **Profile** | `PUT /api/users/profile` |
+
+Authenticated requests send `Authorization: Bearer <token>` (the token comes from `data.token` on login).
+Responses are JSON, usually `{ "success": true, "message": "...", "data": { ... } }`, or `{ "success": false, "message": "..." }` with an error status.
 
 ---
 
 ## 🚀 Getting Started
 
 ### Prerequisites
-- Node.js (v18 or higher)
-- MongoDB instance (local or cloud)
-- Cloudinary account
--- API keys for Google Generative AI 
 
-### Installation & Setup
+- Node.js 20+
+- A MongoDB database (MongoDB Atlas free tier works, and is needed for vector search)
+- A [Gemini API key](https://aistudio.google.com/apikey)
+- A Cloudinary account
+- *(optional)* A Gmail app password for sending verification emails, and Google OAuth credentials for Google sign-in
+
+### Setup
+
 ```bash
-# Clone the repository
-git clone https://github.com/jatinpathania/AI-Driven-Recipe-and-Diet-Planning-Assistant
+git clone https://github.com/jatinpathania/AI-Driven-Recipe-and-Diet-Planning-Assistant.git
 cd AI-Driven-Recipe-and-Diet-Planning-Assistant
-
-# Install dependencies
 npm install
 
-# Create .env.local file with required variables
-cp .env.local
-
-# Run development server
+# create a .env file in the project root (see below), then:
 npm run dev
-
-# Open http://localhost:3000
 ```
 
-### Environment Variables Required
-```
+Open **http://localhost:3000**.
+
+### Environment variables
+
+```env
+# Database & auth
 MONGODB_URI=your_mongodb_connection_string
-JWT_SECRET=your_jwt_secret
-NEXTAUTH_SECRET=your_nextauth_secret
-GOOGLE_CLIENT_ID=your_google_oauth_client_id
-GOOGLE_CLIENT_SECRET=your_google_oauth_client_secret
+JWT_SECRET=a_long_random_string
+NEXTAUTH_SECRET=another_long_random_string
+NEXTAUTH_URL=http://localhost:3000
+
+# AI
 GEMINI_API_KEY=your_gemini_api_key
-# GEMINI_MODEL=gemini-3.5-flash-lite   (optional)
+# GEMINI_MODEL=gemini-3.5-flash-lite        (optional)
+
+# Images
 CLOUD_NAME=your_cloudinary_cloud_name
 CLOUD_API_KEY=your_cloudinary_api_key
 CLOUD_API_SECRET=your_cloudinary_api_secret
-NEXT_PUBLIC_API_URL=http://localhost:3000/api
 
-# Email verification on sign-up (Gmail SMTP via nodemailer, no domain needed, ~500 emails/day)
+# Google sign-in (optional)
+GOOGLE_CLIENT_ID=your_google_oauth_client_id
+GOOGLE_CLIENT_SECRET=your_google_oauth_client_secret
+
+# Email verification codes (Gmail SMTP, ~500 emails/day, no domain needed)
 SMTP_USER=you@gmail.com
-SMTP_PASS=your_16_char_app_password                 # myaccount.google.com/apppasswords (needs 2-Step Verification)
-# EMAIL_FROM_NAME="Flavour AI"                      (optional, sender name)
-# EMAIL_REPLY_TO=you@gmail.com                      (optional)
-# APP_URL=https://flavourai.vercel.app              (optional, link in the email footer)
-# SMTP_HOST=smtp.gmail.com  SMTP_PORT=465           (optional, for another SMTP provider)
+SMTP_PASS=your_16_char_app_password          # myaccount.google.com/apppasswords
+# EMAIL_FROM_NAME="Flavour AI"               (optional)
+# EMAIL_REPLY_TO=you@gmail.com               (optional)
+# APP_URL=https://flavourai.vercel.app       (optional, link in the email footer)
+# SMTP_HOST=smtp.gmail.com  SMTP_PORT=465    (optional, for another provider)
 ```
 
-Recipes without a picture get a real photo of the dish the first time the Recipes page shows them ([lib/recipe/photoSearch.js](lib/recipe/photoSearch.js)). Photos come from Wikimedia Commons and Openverse (openly licensed, no API key needed) and are copied to Cloudinary. Each dish is searched once and remembered for everyone, with its source, licence and author; new searches are capped at 150 a day. A dish with no matching photo keeps its emoji.
+> 💡 In development without `SMTP_USER`/`SMTP_PASS`, verification codes are printed to the server console instead of emailed.
 
-Sign-up with email and password sends a 6-digit code (valid 10 minutes, 5 tries, resend after 60 s); the account is created only after the code is entered. "Forgot password?" on the sign-in page works the same way: the emailed code unlocks a one-time reset page (valid 15 minutes), and setting the new password signs the account out on every other device. In development without `SMTP_USER`/`SMTP_PASS`, the code is printed to the server console instead of being emailed.
+### Scripts
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Start the dev server |
+| `npm run build` | Production build |
+| `npm run start` | Run the production build |
+| `npm run lint` | Lint with ESLint |
+| `npm run knowledge:build` | Embed the AI knowledge base into MongoDB |
 
 ### AI knowledge base (RAG)
-```bash
-# Embed data/knowledge/*.json into MongoDB and create the vector index.
-# Re-run after editing the files; unchanged entries are skipped.
-npm run knowledge:build
 
-# Add your own file ({ "kind": "recipe" | "tip", "items": [...] }) or drop removed entries
-npm run knowledge:build -- path/to/more-recipes.json
-npm run knowledge:build -- --prune
+The chat is grounded in the curated recipes and kitchen tips in [`data/knowledge/`](data/knowledge/). Build the search index once, and again whenever you edit those files:
+
+```bash
+npm run knowledge:build                          # embed data/knowledge/*.json, create the vector index
+npm run knowledge:build -- path/to/more.json     # add your own file ({ "kind": "recipe" | "tip", "items": [...] })
+npm run knowledge:build -- --prune               # also remove entries no longer in the files
 ```
-Without the knowledge base the chat still works, just without grounding. Embeddings use the same `GEMINI_API_KEY` and have their own free-tier quota, separate from chat.
+
+Unchanged entries are skipped, so re-running is cheap. Without the knowledge base the chat still works, just without grounding.
 
 ---
 
-## 🚀 Future Enhancements
-- 🗣️ **Voice-Based Search:** "What can I cook with potato and tomato?" voice commands
-- 📱 **Mobile App:** Native iOS/Android application using React Native
-- 👨‍👩‍👧‍👦 **Family Meal Plans:** Multi-user household meal planning with shared recipes
-- 📦 **Smart Pantry Tracker:** Ingredient inventory management with expiry tracking
-- 🌍 **Recipe Localization:** Regional cuisine recommendations based on location
-- 🏆 **Gamification:** Achievement badges, cooking streaks, and leaderboards
-- 📸 **Image-Based Recipe Search:** Upload a photo to get similar recipes
-- ⚡ **Offline Mode:** Access saved recipes without internet connection
+## 🔍 How a few things work
+
+- **Recipe photos** — recipes without a picture get a real, openly licensed photo of the dish (Wikimedia Commons / Openverse, no API key), copied to Cloudinary. Each dish is looked up once and shared by everyone, with source, licence and author kept. See [`lib/recipe/photoSearch.js`](lib/recipe/photoSearch.js).
+- **Sign-up & password reset** — a 6-digit code (valid 10 minutes, 5 tries, resend after 60 s) confirms the email before the account is created. Resetting a password signs the account out on every other device.
+- **Guest limit** — guests get 3 free AI prompts, counted in a signed cookie, before being asked to sign in.
+
+---
+
+## 📁 Project Structure
+
+```
+├── app/
+│   ├── api/            # REST API: auth, chat, recipes, meal-plans, calories, cooking-sessions, users
+│   ├── kitchen/        # main signed-in experience
+│   ├── favourites/     # saved recipes
+│   ├── settings/       # profile & preferences
+│   └── login/ signup/  # auth pages
+├── components/         # UI components (AI chat, kitchen, layout, ui kit)
+├── context/            # React context: guest user, kitchen data, theme, timers
+├── lib/
+│   ├── ai/             # Gemini client, kitchen prompts, RAG retrieval
+│   ├── auth/           # OTP, password reset, usernames
+│   ├── models/         # Mongoose schemas
+│   ├── middleware/     # auth (JWT + NextAuth)
+│   └── recipe/ email/ db/ config/
+├── data/knowledge/     # curated recipes & kitchen tips for RAG
+└── scripts/            # knowledge-base builder
+```
+
+---
+
+## 🗺️ Roadmap
+
+- [x] AI recipe generator, chat, and weekly meal planner
+- [x] Calorie tracking and cooking sessions
+- [x] RAG knowledge base
+- [ ] 📱 Native mobile app — **in progress** at [FlavourAI-Mobile](https://github.com/jatinpathania/FlavourAI-Mobile)
+- [ ] 🗣️ Voice search — "What can I cook with potato and tomato?"
+- [ ] 📦 Pantry tracker with expiry dates
+- [ ] 👨‍👩‍👧 Family meal plans
+- [ ] 📸 Search recipes by photo
+- [ ] ⚡ Offline access to saved recipes
 
 ---
 
 ## 👥 Contributors
-- **Jatin Pathania** – Full-Stack Developer  
-- **Vaibhav Kumar** – Full-Stack Developer
+
+- **Jatin Pathania** — Full-Stack Developer
+- **Vaibhav Kumar** — Full-Stack Developer
 
 ---
 
-### ✨ "Cook Smart. Eat Smart. Live Healthy."  
-**FlavourAI** – Your personal AI Chef & Nutrition Assistant.
+<div align="center">
+
+### ✨ Cook Smart. Eat Smart. Live Healthy.
+
+**FlavourAI** — your personal AI chef & nutrition assistant.
+
+</div>
