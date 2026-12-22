@@ -1,11 +1,13 @@
 import { NextResponse } from 'next/server'
 import { generateRecipeSuggestions, estimateCalories, planDay } from '@/lib/ai/kitchen'
 import { buildSearchQuery, retrieveReferences } from '@/lib/ai/retrieve'
+import { sanitizePrefs } from '@/lib/ai/prefs'
+import { dailyLimitResponse, readAiCache, takeAiTurn, writeAiCache } from '@/lib/server/aiLimit'
 import {
     GUEST_PROMPT_LIMIT,
-    isSignedInRequest,
     quotaPayload,
     readGuestCount,
+    requestIdentity,
     writeGuestCount,
 } from '@/lib/server/guestQuota'
 
@@ -25,40 +27,35 @@ import {
  * the public KnowledgeDoc collection instead (lib/ai/retrieve.js), which
  * holds curated content only, never users' recipes.
  *
+ * Signed-in callers have a daily allowance (lib/server/aiLimit.js); past it
+ * the answer is 429 { code: 'DAILY_LIMIT', usage }. Their replies carry
+ * `usage: { limit, used, remaining, resetsAt }`.
+ *
  * The assistant only answers food and cooking questions; anything else
  * comes back as { success: true, offTopic: true, message: <refusal> }.
  */
-
-const sanitizePrefs = (p) => {
-    if (!p || typeof p !== 'object') return {}
-    return {
-        diet: typeof p.diet === 'string' ? p.diet : undefined,
-        avoid: Array.isArray(p.avoid) ? p.avoid.filter((a) => typeof a === 'string') : undefined,
-        skill: typeof p.skill === 'string' ? p.skill : undefined,
-        units: typeof p.units === 'string' ? p.units : undefined,
-        maxCookTime: Number(p.maxCookTime) || undefined,
-    }
-}
 
 export async function POST(request) {
     let body
     try {
         body = await request.json()
     } catch {
-        return NextResponse.json({ message: 'Invalid JSON body' }, { status: 400 })
+        return NextResponse.json({ success: false, message: 'Invalid JSON body' }, { status: 400 })
     }
 
     const mode = ['chat', 'estimate', 'plan'].includes(body?.mode) ? body.mode : 'chat'
     const message = typeof body?.message === 'string' ? body.message.trim() : ''
-    if (!message) return NextResponse.json({ message: 'Message is required' }, { status: 400 })
-    if (message.length > 2000) return NextResponse.json({ message: 'Message is too long' }, { status: 413 })
+    if (!message) return NextResponse.json({ success: false, message: 'Message is required' }, { status: 400 })
+    if (message.length > 2000) return NextResponse.json({ success: false, message: 'Message is too long' }, { status: 413 })
 
-    const signedIn = await isSignedInRequest(request)
+    const identity = await requestIdentity(request)
+    const signedIn = identity.signedIn
     const used = signedIn ? 0 : readGuestCount(request)
 
     if (!signedIn && used >= GUEST_PROMPT_LIMIT) {
         return NextResponse.json(
             {
+                success: false,
                 code: 'GUEST_LIMIT',
                 message: `You've used your ${GUEST_PROMPT_LIMIT} free prompts. Sign in to keep cooking with AI.`,
                 quota: quotaPayload(used),
@@ -67,6 +64,19 @@ export async function POST(request) {
         )
     }
 
+    // The same food and portion is the same number for everyone: answer from
+    // the shared cache without spending an AI request or a guest prompt.
+    const estimateKey = mode === 'estimate' ? [message, typeof body.portion === 'string' ? body.portion : ''] : null
+    if (estimateKey) {
+        const calories = await readAiCache('estimate', estimateKey)
+        if (calories) {
+            return NextResponse.json({ success: true, calories, ...(signedIn ? {} : { quota: quotaPayload(used) }) })
+        }
+    }
+
+    const turn = await takeAiTurn(request, identity)
+    if (!turn.allowed) return dailyLimitResponse(turn)
+
     const prefs = sanitizePrefs(body.preferences)
     let result
     let status = 200
@@ -74,6 +84,7 @@ export async function POST(request) {
     try {
         if (mode === 'estimate') {
             result = await estimateCalories(message, body.portion)
+            if (result.success) writeAiCache('estimate', estimateKey, result.calories)
         } else if (mode === 'plan') {
             result = await planDay(message, prefs)
         } else {
@@ -94,7 +105,7 @@ export async function POST(request) {
     const payload = {
         ...result,
         error: undefined,
-        ...(signedIn ? {} : { quota: quotaPayload(nextUsed) }),
+        ...(signedIn ? (turn.usage ? { usage: turn.usage } : {}) : { quota: quotaPayload(nextUsed) }),
     }
 
     const response = NextResponse.json(payload, { status })

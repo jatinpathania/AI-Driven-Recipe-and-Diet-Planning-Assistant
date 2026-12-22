@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useSession } from 'next-auth/react'
 import {
-    ArrowUp, Mic, MicOff, PanelRightOpen, X, Leaf, Zap, Timer as TimerIcon, Sprout, Clock, Flame, Play, RotateCcw, LogIn,
+    ArrowUp, Mic, MicOff, PanelRightOpen, X, Leaf, Zap, Timer as TimerIcon, Sprout, Clock, Flame, Play, RotateCcw, LogIn, Pencil,
 } from 'lucide-react'
 import { sendChatMessage, getUserData } from '@/utils/api'
 import { usePremiumLayout } from '@/context/PremiumLayoutContext'
@@ -22,6 +22,10 @@ import MobileMenuButton from '@/components/Layout/MobileMenuButton'
 import TodayPanel from '@/components/Kitchen/TodayPanel'
 import RecipeSheet from '@/components/Kitchen/RecipeSheet'
 import Tilt from '@/components/ui/Tilt'
+import { dietConflicts } from '@/lib/kitchen/diet'
+import { tasteSummary } from '@/lib/kitchen/taste'
+import { cleanFamily, familySummary, isChild } from '@/lib/kitchen/family'
+import { openTasteQuiz, useTaste } from '@/lib/kitchen/useTaste'
 
 /* ── Chat transcript in sessionStorage ────────────────────────
    Survives navigating to another kitchen page and back (it used to reset
@@ -108,11 +112,13 @@ function useSpeech(onText) {
 const TIMER_RE = /^(?:set |start )?(?:a )?(\d{1,3})\s*(?:-|\s)?(?:min(?:ute)?s?|m)\s*timer$|^timer\s*(?:for\s*)?(\d{1,3})\s*(?:min(?:ute)?s?|m)?$/i
 
 const STARTERS = [
-    { Icon: Leaf, label: 'Use my leftovers', prompt: 'I have chicken, rice and spinach. What can I make in 20 minutes?' },
+    { Icon: Leaf, label: 'Use my leftovers', prompt: 'I have chicken, rice and spinach. What can I make in 20 minutes?', plain: 'I have potatoes, rice and spinach. What can I make in 20 minutes?' },
     { Icon: Zap, label: 'High protein', prompt: 'A high-protein dinner under 500 calories' },
     { Icon: TimerIcon, label: '15-min meal', prompt: 'Something tasty I can make in 15 minutes' },
     { Icon: Sprout, label: 'Veggie tonight', prompt: 'An easy vegetarian dinner idea' },
 ]
+
+const KIDS_STARTER = { Icon: Sprout, label: 'Kids’ lunchbox', prompt: 'Lunchbox ideas my kids will eat, with enough protein' }
 
 const greetingFor = (h) => {
     if (h == null) return 'Hello'
@@ -128,6 +134,7 @@ export default function KitchenDashboard() {
     const { hydrated, today, settings, activeCook } = useKitchenData()
     const { addTimer } = useTimers()
     const quota = useGuestQuota()
+    const { status: taste } = useTaste()
     const hour = useHour()
 
     const messages = useSyncExternalStore(subscribeChat, readChat, () => NO_MESSAGES)
@@ -142,9 +149,16 @@ export default function KitchenDashboard() {
     const name = hydrated ? (session?.user?.name?.split(' ')[0] || getUserData()?.username || '') : ''
     const initial = (name || 'C')[0].toUpperCase()
 
-    // Rotate suggestions daily, filtered by the diet in Settings.
+    // Rotate suggestions daily, filtered by the diet and allergies in Settings.
     const daySalt = today ? Number(today.replaceAll('-', '')) : 0
-    const picks = useMemo(() => suggestionsFor(settings.diet, 4, daySalt), [settings.diet, daySalt])
+    const picks = useMemo(() => suggestionsFor(settings, 4, daySalt), [settings, daySalt])
+    // Don't offer a vegan "I have chicken".
+    const starters = useMemo(() => {
+        const list = STARTERS.map((s) => (s.plain && dietConflicts([s.prompt], settings).length ? { ...s, prompt: s.plain } : s))
+        // A family with children gets the question parents ask most.
+        return cleanFamily(settings.family).some(isChild) ? [KIDS_STARTER, ...list.slice(0, 3)] : list
+    }, [settings])
+    const cookingFor = familySummary(settings.family)
 
     // Follow the conversation; never scroll the welcome screen past its own heading.
     useEffect(() => {
@@ -212,9 +226,10 @@ export default function KitchenDashboard() {
         window.history.replaceState(null, '', '/kitchen')
         send(ask.slice(0, 500))
     })
+    // Waits for the diet questionnaire, so the answer already follows it.
     useEffect(() => {
-        if (hydrated) askFromUrl()
-    }, [hydrated])
+        if (taste && taste !== 'ask') askFromUrl()
+    }, [taste])
 
     const newChat = () => {
         writeChat([])
@@ -265,7 +280,7 @@ export default function KitchenDashboard() {
                         {activeCook && <ResumeBanner cook={activeCook} />}
 
                         {empty ? (
-                            <Welcome name={name} picks={picks} onPrompt={send} onOpen={setSheet} busy={busy} />
+                            <Welcome name={name} starters={starters} taste={taste ? [tasteSummary(settings, taste), cookingFor && `cooking for ${cookingFor}`].filter(Boolean).join(' · ') : ''} picks={picks} onPrompt={send} onOpen={setSheet} busy={busy} />
                         ) : (
                             messages.map((m) => <ChatMessage key={m.id} message={m} userInitial={initial} />)
                         )}
@@ -312,7 +327,7 @@ export default function KitchenDashboard() {
                                         send()
                                     }
                                 }}
-                                placeholder={speech.listening ? 'Listening…' : 'What’s in your fridge?'}
+                                placeholder={speech.listening ? 'Listening…' : 'A dish, what’s in your fridge, or a food question'}
                                 className="max-h-[140px] flex-1 resize-none bg-transparent py-2 text-sm text-[var(--text-main)] outline-none placeholder:text-[var(--text-muted)]"
                             />
                             {speech.supported && (
@@ -379,7 +394,7 @@ function QuotaChip({ quota }) {
             </span>
             {spent ? (
                 <button type="button" onClick={() => openGuestGate()} className="flex items-center gap-1 font-bold text-[var(--brand)] hover:underline">
-                    <LogIn className="h-3 w-3" /> Sign in for unlimited AI
+                    <LogIn className="h-3 w-3" /> Sign in for more AI, free
                 </button>
             ) : (
                 <span>{quota.remaining} free prompt{quota.remaining === 1 ? '' : 's'} left</span>
@@ -411,7 +426,7 @@ function ResumeBanner({ cook }) {
     )
 }
 
-function Welcome({ name, picks, onPrompt, onOpen, busy }) {
+function Welcome({ name, starters, taste, picks, onPrompt, onOpen, busy }) {
     return (
         <div className="pb-4">
             <div className="flex flex-col items-center pt-2 text-center sm:pt-6">
@@ -429,11 +444,21 @@ function Welcome({ name, picks, onPrompt, onOpen, busy }) {
                 >
                     What are we cooking{name ? `, ${name}` : ''}?
                 </motion.h2>
-                <p className="mt-1.5 text-sm text-[var(--text-muted)]">Ingredients in, recipe out.</p>
+                <p className="mt-1.5 text-sm text-[var(--text-muted)]">Ask for a recipe, meal ideas, or what your family needs to eat.</p>
+                <button
+                    type="button"
+                    onClick={openTasteQuiz}
+                    aria-label={taste ? `${taste}. Change` : undefined}
+                    className={`mt-3 flex max-w-full items-center gap-2 rounded-full border border-[var(--border-light)] bg-[var(--bg-card)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text-main)] transition-colors hover:border-[var(--brand)] ${taste ? '' : 'invisible'}`}
+                >
+                    <Leaf className="h-3.5 w-3.5 shrink-0 text-[var(--brand)]" aria-hidden="true" />
+                    <span className="truncate">{taste || 'Diet'}</span>
+                    <Pencil className="h-3 w-3 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
+                </button>
             </div>
 
             <div className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                {STARTERS.map(({ Icon, label, prompt }, i) => (
+                {starters.map(({ Icon, label, prompt }, i) => (
                     <motion.button
                         key={label}
                         type="button"
@@ -453,7 +478,7 @@ function Welcome({ name, picks, onPrompt, onOpen, busy }) {
             </div>
 
             <div className="mt-8 flex items-baseline justify-between">
-                <h3 className="k-label mb-3">Picked for you</h3>
+                <h3 className="k-label mb-3">{picks.length ? 'Picked for you' : 'No sample recipes fit your diet and allergies'}</h3>
                 <Link href="/kitchen/recipes" className="text-[11px] font-bold text-[var(--brand)] hover:underline">All recipes</Link>
             </div>
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">

@@ -9,6 +9,7 @@ import MobileMenuButton from '@/components/Layout/MobileMenuButton'
 import { useKitchenData, SLOT_EMOJI } from '@/context/KitchenDataContext'
 import { useToast } from '@/components/ui/Toaster'
 import { planWeekFromVegetables } from '@/utils/api'
+import { amountsLabel, portionLabel } from '@/lib/kitchen/meal'
 import { useGuestQuota, isGuestLimitError } from '@/lib/guestQuota'
 import { KEYS, updateJSON } from '@/lib/store/local'
 import { useStored } from '@/lib/store/hooks'
@@ -368,11 +369,13 @@ function PlanPreview({ dates, today, mealsFor }) {
                                                         <span className={`block truncate text-[13px] font-semibold ${meal ? (meal.completed ? 'text-[var(--text-muted)] line-through' : 'text-[var(--text-main)]') : 'italic text-[var(--text-muted)]'}`}>
                                                             {meal ? `${meal.emoji ? `${meal.emoji} ` : ''}${meal.name}` : 'Nothing planned'}
                                                         </span>
-                                                        {meal?.uses?.length > 0 && (
+                                                        {meal && portionLabel(meal) && <span className="block text-[10.5px] font-bold text-[var(--text-muted)]">{portionLabel(meal)}</span>}
+                                                        {meal?.items?.length > 0 ? (
+                                                            <span className="block text-[10.5px] leading-snug text-[var(--text-muted)]" title="Raw amounts for one person">{amountsLabel(meal)}</span>
+                                                        ) : meal?.uses?.length > 0 ? (
                                                             <span className="block truncate text-[10.5px] text-[var(--text-muted)]">uses {meal.uses.join(', ')}</span>
-                                                        )}
+                                                        ) : null}
                                                     </span>
-                                                    {meal?.calories ? <span className="text-[10.5px] font-bold text-[var(--text-muted)]">{meal.calories}</span> : null}
                                                 </li>
                                             )
                                         })}

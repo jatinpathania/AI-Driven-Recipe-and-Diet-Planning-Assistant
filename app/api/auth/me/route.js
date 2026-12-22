@@ -21,7 +21,7 @@ export async function GET(request){
     }catch(error){
         console.error('Get current user error:', error);
         return NextResponse.json(
-            { success: false, message: 'Server error', error: error.message },
+            { success: false, message: 'Server error' },
             { status: 500 }
         );
     }

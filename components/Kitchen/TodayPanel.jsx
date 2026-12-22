@@ -10,6 +10,7 @@ import { useToast } from '@/components/ui/Toaster'
 import ProgressRing from '@/components/ui/ProgressRing'
 import { sendChatMessage } from '@/utils/api'
 import { useGuestQuota, isGuestLimitError } from '@/lib/guestQuota'
+import FamilyDay from '@/components/Kitchen/FamilyDay'
 
 const TIPS = [
     'Salt pasta water like the sea.',
@@ -311,11 +312,18 @@ function TipCard({ i }) {
     )
 }
 
+function FamilyCard({ onClose }) {
+    const { today, mealsFor } = useKitchenData()
+    const day = today ? mealsFor(today) : {}
+    return <FamilyDay meals={MEAL_SLOTS.flatMap((slot) => day[slot] || [])} onNavigate={onClose} className="premium-card p-4" />
+}
+
 export default function TodayPanel({ onClose }) {
     return (
         <div className="space-y-3">
             <CalorieCard i={0} />
             <PlanCard i={1} onClose={onClose} />
+            <FamilyCard onClose={onClose} />
             <TimerCard i={2} />
             <ShoppingCard i={3} onClose={onClose} />
             <TipCard i={4} />

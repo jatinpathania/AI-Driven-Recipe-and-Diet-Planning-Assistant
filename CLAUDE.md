@@ -12,10 +12,11 @@ The mobile app (Expo) lives in a separate repo next to this one: `../Frontend`
 npm run dev               # local dev server on http://localhost:3000
 npm run build             # production build — run it to catch build errors before pushing
 npm run lint              # eslint
+npm test                  # node:test unit tests in tests/*.test.mjs (pure helpers in lib/kitchen)
 npm run knowledge:build   # embed data/knowledge/*.json into Mongo for RAG (needs MONGODB_URI + GEMINI_API_KEY)
 ```
 
-There is no test suite. Verify API changes by calling the route (curl / Postman) against `npm run dev`.
+Unit tests cover the pure helpers only (diet checks, meal amounts, family targets). Verify API changes by calling the route (curl / Postman) against `npm run dev`.
 
 ## Layout
 
@@ -25,6 +26,11 @@ There is no test suite. Verify API changes by calling the route (curl / Postman)
 - `lib/middleware/auth.js` — `verifyAuth(request)` and `generateToken(userId)`
 - `lib/ai/gemini.js` — Gemini REST client (no SDK) · `lib/ai/kitchen.js` — prompts · `lib/ai/retrieve.js` — RAG lookup
 - `lib/server/guestQuota.js` — 3 free AI prompts for guests, counted in a signed httpOnly cookie
+- `lib/server/aiLimit.js` — daily AI allowance per account (free / pro) and per guest network, plus the shared answer cache
+- `lib/ai/prefs.js` — `sanitizePrefs()`: every AI route passes client preferences through it before they reach a prompt
+- `lib/kitchen/` — pure helpers shared by server and screens: `family.js` (who the user cooks for, daily kcal/protein targets), `diet.js`, `meal.js`
+- `app/api/payments/order` and `/verify` — Razorpay Standard Checkout for one month of Pro (`lib/payments/razorpay.js`, REST, no SDK); the price is set on the server and the plan changes only after the signature is verified
+- `app/api/users/preferences` — diet, allergies and family stored on the account (web and mobile read the same copy)
 - `components/`, `context/`, `utils/api.js` — web UI only (the mobile app does not use these)
 
 ## API conventions
@@ -44,10 +50,13 @@ There is no test suite. Verify API changes by calling the route (curl / Postman)
 - All model calls go through `generate()` in `lib/ai/gemini.js`. Default model `gemini-3.5-flash-lite` (chosen for ~1s latency; the full flash models were slow or 503'd).
 - Thinking defaults to `'minimal'`; pass `thinking: 'low'` only where the model must calculate (quantities, calorie sums) and leave `maxTokens` room for it.
 - Never log prompts or replies.
+- Every AI route calls `takeAiTurn()` before the model and returns `dailyLimitResponse()` (429, `code: 'DAILY_LIMIT'`) when the caller is past their allowance. Limits: `AI_FREE_DAILY` (20), `AI_PRO_DAILY` (200), `AI_GUEST_IP_DAILY` (20). `User.plan` is `'free'` or `'pro'`.
+- The assistant answers food, cooking, everyday nutrition and meal planning only; anything else gets the fixed `OFF_TOPIC_REPLY`.
 
 ## Secrets & env
 
 Secrets live in `.env` (git-ignored) locally and in Vercel env vars in production — never commit them or put them in client code.
+Payments (optional, the Pro button is hidden without them): `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `PRO_PRICE_PAISE` (default 14900).
 Required: `MONGODB_URI`, `JWT_SECRET`, `NEXTAUTH_SECRET`, `NEXTAUTH_URL`, `GEMINI_API_KEY`, `CLOUD_NAME`/`CLOUD_API_KEY`/`CLOUD_API_SECRET` (Cloudinary), `SMTP_*` (email OTPs), `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`.
 
 ## Git
