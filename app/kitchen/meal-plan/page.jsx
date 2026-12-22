@@ -13,6 +13,7 @@ import Tilt from '@/components/ui/Tilt'
 import { sendChatMessage } from '@/utils/api'
 import { useGuestQuota, isGuestLimitError } from '@/lib/guestQuota'
 import { weekKeys, parseDateKey, dayName, startOfWeek } from '@/lib/date'
+import { amountsLabel, portionLabel } from '@/lib/kitchen/meal'
 
 const totalKcal = (day) => MEAL_SLOTS.reduce((s, slot) => s + (day[slot] || []).reduce((n, m) => n + (m.calories || 0), 0), 0)
 const countMeals = (day) => MEAL_SLOTS.reduce((s, slot) => s + (day[slot]?.length || 0), 0)
@@ -394,12 +395,16 @@ function MealRow({ meal, onToggle, onRemove, onEdit, onRecipe }) {
                         {meal.completed && <Check className="h-3 w-3 stroke-[3] text-black" />}
                     </button>
                     <span className="min-w-0 flex-1">
-                        <span className={`block truncate text-[13px] font-semibold ${meal.completed ? 'text-[var(--text-muted)] line-through' : 'text-[var(--text-main)]'}`}>
+                        <span className={`block text-[13px] font-semibold leading-snug ${meal.completed ? 'text-[var(--text-muted)] line-through' : 'text-[var(--text-main)]'}`}>
                             {meal.emoji && <span className="mr-1">{meal.emoji}</span>}{meal.name}
                         </span>
-                        {meal.uses?.length > 0 && <span className="block truncate text-[10.5px] text-[var(--text-muted)]">🥕 {meal.uses.join(', ')}</span>}
+                        {portionLabel(meal) && <span className="block text-[10.5px] font-bold text-[var(--text-muted)]" title={meal.weight ? 'Calories and estimated cooked portion for one person' : undefined}>{portionLabel(meal)}</span>}
+                        {meal.items?.length > 0 ? (
+                            <span className="block text-[10.5px] leading-snug text-[var(--text-muted)]" title="Raw amounts for one person">{amountsLabel(meal)}</span>
+                        ) : meal.uses?.length > 0 ? (
+                            <span className="block truncate text-[10.5px] text-[var(--text-muted)]">🥕 {meal.uses.join(', ')}</span>
+                        ) : null}
                     </span>
-                    {meal.calories ? <span className="text-[10.5px] font-bold text-[var(--text-muted)]">{meal.calories}</span> : null}
                     <span className="flex items-center opacity-60 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
                         <button type="button" onClick={onRecipe} aria-label={`Get the recipe for ${meal.name}`} title="Get the recipe" className="rounded-md p-1 text-[var(--text-muted)] hover:text-[var(--brand)]">
                             <ChefHat className="h-3.5 w-3.5" />

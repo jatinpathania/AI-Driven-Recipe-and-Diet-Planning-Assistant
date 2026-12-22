@@ -15,8 +15,8 @@ import { scaleIngredient, hasQuantities, parseDurations, stepText } from '@/lib/
 import { normalizeRecipe } from '@/lib/recipe/normalize'
 import useWakeLock from '@/lib/hooks/useWakeLock'
 
-// Recipes don't record their yield, so 2 is the assumed base for scaling.
-const BASE_SERVINGS = 2
+// For recipes that don't say how many they serve (samples, older saves).
+const DEFAULT_SERVINGS = 2
 
 /** Whole-recipe time: the stated time, else the sum of the timed steps. */
 const totalMinutesFor = (recipe) => {
@@ -68,7 +68,12 @@ export default function CookPage() {
         if (cooking) autoStartStep()
     }, [cooking, current, autoTimers])
 
-    const [servings, setServings] = useState(BASE_SERVINGS)
+    // Starts at what the recipe is written for; a choice only applies to the recipe it was made on.
+    const baseServings = recipe?.servings || DEFAULT_SERVINGS
+    const maxServings = Math.max(12, baseServings)
+    const [pickedServings, setPickedServings] = useState(null)
+    const servings = pickedServings && pickedServings.key === recipe?.key ? pickedServings.count : baseServings
+    const setServings = (count) => setPickedServings({ key: recipe?.key, count })
     const [keepAwake, setKeepAwake] = useState(true)
     const [celebrate, setCelebrate] = useState(null)
     const [direction, setDirection] = useState(1)
@@ -187,7 +192,7 @@ export default function CookPage() {
         toast(`${recipe?.name} added to your streak 🔥`)
     }
 
-    const factor = servings / BASE_SERVINGS
+    const factor = servings / baseServings
     const scalable = recipe ? hasQuantities(recipe.ingredients) : false
     const ingredients = (recipe?.ingredients || []).map((l) => scaleIngredient(l, factor, settings.units))
     const stepTimers = cooking ? parseDurations(steps[current]) : []
@@ -290,11 +295,11 @@ export default function CookPage() {
 
     const servingsControl = scalable && (
         <div className="flex items-center gap-1 rounded-xl border border-[var(--border-light)] bg-[var(--bg-base)] p-1 print:hidden">
-            <button type="button" onClick={() => setServings((s) => Math.max(1, s - 1))} disabled={servings <= 1} aria-label="Fewer servings" className="grid h-7 w-7 place-items-center rounded-lg text-[var(--text-muted)] hover:text-[var(--text-main)] disabled:opacity-30">
+            <button type="button" onClick={() => setServings(Math.max(1, servings - 1))} disabled={servings <= 1} aria-label="Fewer servings" className="grid h-7 w-7 place-items-center rounded-lg text-[var(--text-muted)] hover:text-[var(--text-main)] disabled:opacity-30">
                 <Minus className="h-3.5 w-3.5" />
             </button>
             <span className="min-w-[64px] text-center text-[11px] font-bold tabular-nums text-[var(--text-main)]">{servings} serving{servings === 1 ? '' : 's'}</span>
-            <button type="button" onClick={() => setServings((s) => Math.min(12, s + 1))} disabled={servings >= 12} aria-label="More servings" className="grid h-7 w-7 place-items-center rounded-lg text-[var(--text-muted)] hover:text-[var(--text-main)] disabled:opacity-30">
+            <button type="button" onClick={() => setServings(Math.min(maxServings, servings + 1))} disabled={servings >= maxServings} aria-label="More servings" className="grid h-7 w-7 place-items-center rounded-lg text-[var(--text-muted)] hover:text-[var(--text-main)] disabled:opacity-30">
                 <Plus className="h-3.5 w-3.5" />
             </button>
         </div>

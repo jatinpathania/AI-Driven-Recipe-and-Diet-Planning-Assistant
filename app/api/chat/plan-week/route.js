@@ -17,8 +17,10 @@ import {
  *   days        labels of the days to plan, in order ("Saturday", "Sunday", ...), max 7
  *
  * → { success, days: [{ Breakfast, Lunch, Dinner }], fixed, dropped }
- *   Each dish is { name, emoji, calories, uses }. Dishes that would need a
- *   vegetable the user didn't pick are repaired or dropped server-side.
+ *   Each dish is { name, emoji, calories, uses, weight, items }: weight is the
+ *   cooked portion in grams (or null), items are raw amounts for one person,
+ *   [{ name, grams, kcal }]. Dishes that would need a vegetable the user didn't
+ *   pick, or break their diet or allergies, are repaired or dropped server-side.
  *
  * One plan counts as one prompt against the guest allowance.
  */

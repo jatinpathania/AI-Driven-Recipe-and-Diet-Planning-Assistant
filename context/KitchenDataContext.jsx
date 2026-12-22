@@ -6,6 +6,7 @@ import {
 } from '@/lib/store/local'
 import { useStored, useHydrated, useToday } from '@/lib/store/hooks'
 import { normalizeRecipe, SAMPLE_RECIPES } from '@/lib/recipe/normalize'
+import { cleanItems, cleanWeight } from '@/lib/kitchen/meal'
 import { useRecipePhotos } from '@/lib/recipe/useRecipePhotos'
 import { dateKey, addDays, weekKeys, DAY_NAMES, mealSlotNow, parseDateKey } from '@/lib/date'
 
@@ -88,9 +89,14 @@ const parseMealLabel = (label) => {
     return { name: name.trim(), emoji, calories }
 }
 
+/** What the calorie log shows for a planned meal: "Lunch · 320 g". */
+const mealPortion = (slot, meal) => (meal.weight ? `${slot} · ${meal.weight} g` : slot)
+
 const toMeal = (meal) => {
     const base = typeof meal === 'string' ? parseMealLabel(meal) : { ...parseMealLabel(meal?.name), ...meal }
     const name = String(base.name || '').trim() || 'Meal'
+    const items = cleanItems(base.items)
+    const weight = cleanWeight(base.weight)
     return {
         id: base.id || uid(),
         name,
@@ -100,6 +106,9 @@ const toMeal = (meal) => {
         completed: !!base.completed,
         // Week-planner meals remember which vegetables they use and where they came from.
         ...(Array.isArray(base.uses) && base.uses.length ? { uses: base.uses.slice(0, 8).map((u) => String(u).slice(0, 40)) } : {}),
+        // AI-planned meals carry amounts for one person (lib/kitchen/meal.js).
+        ...(items.length ? { items } : {}),
+        ...(weight ? { weight } : {}),
         ...(base.source ? { source: String(base.source).slice(0, 20) } : {}),
     }
 }
@@ -423,14 +432,20 @@ export const KitchenDataProvider = ({ children }) => {
         if (!Object.keys(clean).length) return
         if (clean.name) clean.recipeKey = recipeKey(clean.name)
 
-        editDay(key, (day) => ({ ...day, [slot]: asArray(day[slot]).map((m) => (m.id === id ? { ...m, ...clean } : m)) }))
+        editDay(key, (day) => ({ ...day, [slot]: asArray(day[slot]).map((m) => {
+            if (m.id !== id) return m
+            if (!clean.name || clean.name === m.name) return { ...m, ...clean }
+            // A renamed meal is a different dish, so its amounts no longer apply.
+            const { items, weight, ...rest } = m
+            return { ...rest, ...clean }
+        }) }))
         updateJSON(KEYS.calories, EMPTY_OBJ, (log) => {
             const l = asObject(log)
             if (!asArray(l[key]).some((e) => e.mealId === id)) return l
             return {
                 ...l,
                 [key]: asArray(l[key]).map((e) => (e.mealId === id
-                    ? { ...e, ...(clean.name ? { name: clean.name } : {}), ...('calories' in clean ? { calories: clean.calories || 0 } : {}) }
+                    ? { ...e, ...(clean.name && clean.name !== e.name ? { name: clean.name, portion: slot } : {}), ...('calories' in clean ? { calories: clean.calories || 0 } : {}) }
                     : e)),
             }
         })
@@ -448,7 +463,7 @@ export const KitchenDataProvider = ({ children }) => {
         const completed = !meal.completed
         editDay(key, (day) => ({ ...day, [slot]: asArray(day[slot]).map((m) => (m.id === id ? { ...m, completed } : m)) }))
 
-        if (completed && meal.calories) addCalorieEntry({ name: meal.name, calories: meal.calories, portion: slot, mealId: id }, key)
+        if (completed && meal.calories) addCalorieEntry({ name: meal.name, calories: meal.calories, portion: mealPortion(slot, meal), mealId: id }, key)
         if (!completed) removeCalorieEntries(key, (e) => e.mealId === id)
         return completed
     }, [editDay, addCalorieEntry, removeCalorieEntries])

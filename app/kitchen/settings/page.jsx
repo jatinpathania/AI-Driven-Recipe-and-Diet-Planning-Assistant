@@ -3,7 +3,7 @@
 import React, { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { motion } from 'framer-motion'
-import { Settings, Target, Leaf, ChefHat, Ruler, Clock, Trash2, Keyboard, Download } from 'lucide-react'
+import { Settings, Target, Leaf, ChefHat, Ruler, ShieldAlert, Trash2, Keyboard, Download } from 'lucide-react'
 import MobileMenuButton from '@/components/Layout/MobileMenuButton'
 import ThemeSwitch from '@/components/ui/ThemeSwitch'
 import ConfirmDialog from '@/components/ui/ConfirmDialog'
@@ -11,25 +11,8 @@ import { useKitchenTheme } from '@/context/KitchenThemeContext'
 import { useKitchenData } from '@/context/KitchenDataContext'
 import { useToast } from '@/components/ui/Toaster'
 import { KEYS } from '@/lib/store/local'
-
-const DIETS = [
-    { id: 'none', label: 'No restriction', emoji: '🍽️' },
-    { id: 'vegetarian', label: 'Vegetarian', emoji: '🥗' },
-    { id: 'vegan', label: 'Vegan', emoji: '🌱' },
-    { id: 'pescatarian', label: 'Pescatarian', emoji: '🐟' },
-    { id: 'keto', label: 'Keto', emoji: '🥑' },
-    { id: 'high-protein', label: 'High protein', emoji: '💪' },
-]
-
-const SKILLS = [
-    { id: 'beginner', label: 'Beginner', hint: 'Extra detail in every step' },
-    { id: 'intermediate', label: 'Intermediate', hint: 'Balanced instructions' },
-    { id: 'confident', label: 'Confident', hint: 'Short, to the point' },
-]
-
-const ALLERGENS = ['Peanuts', 'Tree nuts', 'Dairy', 'Eggs', 'Gluten', 'Shellfish', 'Soy', 'Sesame']
-
-const GOAL_PRESETS = [1500, 1800, 2000, 2200, 2500]
+import AvoidPicker from '@/components/Kitchen/AvoidPicker'
+import { DIETS, SKILLS, GOAL_PRESETS } from '@/lib/kitchen/taste'
 
 export default function SettingsPage() {
     const router = useRouter()
@@ -37,16 +20,11 @@ export default function SettingsPage() {
     const { theme, toggleTheme } = useKitchenTheme()
     const { settings, updateSettings, resetKitchen } = useKitchenData()
     const [confirmReset, setConfirmReset] = useState(false)
+    const [avoidDraft, setAvoidDraft] = useState('')
 
     const set = (patch, message) => {
         updateSettings(patch)
         if (message) toast(message, { type: 'success' })
-    }
-
-    const toggleAllergen = (item) => {
-        const avoid = settings.avoid || []
-        const next = avoid.includes(item) ? avoid.filter((a) => a !== item) : [...avoid, item]
-        updateSettings({ avoid: next })
     }
 
     const exportData = () => {
@@ -163,25 +141,14 @@ export default function SettingsPage() {
                             </div>
                         </Section>
 
-                        <Section icon={Clock} title="Avoid these" hint="Ingredients to keep out of suggestions.">
-                            <div className="flex flex-wrap gap-2">
-                                {ALLERGENS.map((a) => {
-                                    const on = (settings.avoid || []).includes(a)
-                                    return (
-                                        <button
-                                            key={a}
-                                            onClick={() => toggleAllergen(a)}
-                                            aria-pressed={on}
-                                            className={`rounded-full border px-3 py-1.5 text-[11px] font-bold transition-all active:scale-95 ${on
-                                                ? 'border-rose-400/40 bg-rose-500/10 text-rose-300'
-                                                : 'border-[var(--border)] bg-[var(--bg-card)] text-[var(--text-muted)] hover:text-[var(--text-main)]'
-                                                }`}
-                                        >
-                                            {a}
-                                        </button>
-                                    )
-                                })}
-                            </div>
+                        <Section icon={ShieldAlert} title="Allergies and foods to avoid" hint="Kept out of every recipe and meal plan. Ingredient names only, so still read labels.">
+                            <AvoidPicker
+                                id="settings-avoid"
+                                avoid={settings.avoid || []}
+                                onChange={(avoid) => updateSettings({ avoid })}
+                                draft={avoidDraft}
+                                onDraft={setAvoidDraft}
+                            />
                         </Section>
 
                         <Section icon={Ruler} title="Units" hint="How quantities are shown in recipes.">
