@@ -4,11 +4,13 @@ import Recipe from '@/lib/models/Recipe'
 import { parseIngredientsToRecipe } from '@/lib/ai/kitchen'
 import { retrieveReferences } from '@/lib/ai/retrieve'
 import { verifyAuth } from '@/lib/middleware/auth'
+import { sanitizePrefs } from '@/lib/ai/prefs'
+import { dailyLimitResponse, takeAiTurn } from '@/lib/server/aiLimit'
 import {
     GUEST_PROMPT_LIMIT,
-    isSignedInRequest,
     quotaPayload,
     readGuestCount,
+    requestIdentity,
     writeGuestCount,
 } from '@/lib/server/guestQuota'
 
@@ -24,17 +26,18 @@ export async function POST(request) {
     try {
         body = await request.json()
     } catch {
-        return NextResponse.json({ message: 'Invalid JSON body' }, { status: 400 })
+        return NextResponse.json({ success: false, message: 'Invalid JSON body' }, { status: 400 })
     }
 
     const ingredients = typeof body?.ingredients === 'string' ? body.ingredients.trim() : ''
-    if (!ingredients) return NextResponse.json({ message: 'Ingredients are required' }, { status: 400 })
+    if (!ingredients) return NextResponse.json({ success: false, message: 'Ingredients are required' }, { status: 400 })
 
-    const signedIn = await isSignedInRequest(request)
+    const identity = await requestIdentity(request)
+    const signedIn = identity.signedIn
     const used = signedIn ? 0 : readGuestCount(request)
     if (!signedIn && used >= GUEST_PROMPT_LIMIT) {
         return NextResponse.json(
-            { code: 'GUEST_LIMIT', message: 'Sign in to keep generating recipes.', quota: quotaPayload(used) },
+            { success: false, code: 'GUEST_LIMIT', message: 'Sign in to keep generating recipes.', quota: quotaPayload(used) },
             { status: 403 }
         )
     }
@@ -42,7 +45,10 @@ export async function POST(request) {
     // Every guest prompt counts, answered or not (same rule as /api/chat).
     const nextUsed = signedIn ? used : used + 1
 
-    const prefs = body.preferences && typeof body.preferences === 'object' ? body.preferences : {}
+    const turn = await takeAiTurn(request, identity)
+    if (!turn.allowed) return dailyLimitResponse(turn)
+
+    const prefs = sanitizePrefs(body.preferences)
     const references = await retrieveReferences(ingredients.slice(0, 500), prefs)
     const result = await parseIngredientsToRecipe(ingredients, prefs, { references })
     if (!result.success) {

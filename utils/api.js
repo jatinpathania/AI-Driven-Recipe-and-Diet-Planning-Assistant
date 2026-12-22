@@ -146,6 +146,24 @@ export const getRecipePhoto = (name) =>
 export const updateUserProfile = (profileData) =>
     apiCall('/users/profile', { method: 'PUT', body: JSON.stringify(profileData) });
 
+/** Kitchen preferences stored on the account (→ { data: { preferences, targets } }). */
+export const getPreferences = () => apiCall('/users/preferences', { method: 'GET' });
+
+export const savePreferences = (preferences) =>
+    apiCall('/users/preferences', { method: 'PUT', body: JSON.stringify(preferences) });
+
+/* ── Pro plan (Razorpay) ──────────────────────────────────── */
+
+/** The caller's plan and the offer (→ { data: { plan, planExpiresAt, offer, available } }). */
+export const getPlan = () => apiCall('/payments/order', { method: 'GET' });
+
+/** Starts a purchase (→ { data: { orderId, amount, currency, keyId, name, description, prefill } }). */
+export const createProOrder = () => apiCall('/payments/order', { method: 'POST' });
+
+/** Sends what Razorpay Checkout returned; the account turns Pro only if it checks out. */
+export const verifyProPayment = (response) =>
+    apiCall('/payments/verify', { method: 'POST', body: JSON.stringify(response) });
+
 export const saveUserData = (data) => {
     if (typeof window === 'undefined') return;
     localStorage.setItem('token', data.token);
@@ -195,7 +213,7 @@ export const deleteRecipe = (recipeId) => apiCall(`/recipes/${recipeId}`, { meth
 const preferences = () => {
     const s = readJSON(KEYS.settings, null);
     if (!s) return undefined;
-    return { diet: s.diet, avoid: s.avoid, skill: s.skill, units: s.units, maxCookTime: s.maxCookTime };
+    return { diet: s.diet, avoid: s.avoid, skill: s.skill, units: s.units, maxCookTime: s.maxCookTime, calorieGoal: s.dailyCalorieGoal, family: s.family };
 };
 
 /**

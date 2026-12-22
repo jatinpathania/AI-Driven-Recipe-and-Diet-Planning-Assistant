@@ -3,7 +3,7 @@
 import React, { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { motion } from 'framer-motion'
-import { Settings, Target, Leaf, ChefHat, Ruler, ShieldAlert, Trash2, Keyboard, Download } from 'lucide-react'
+import { Settings, Target, Leaf, ChefHat, Ruler, ShieldAlert, Trash2, Keyboard, Download, Users } from 'lucide-react'
 import MobileMenuButton from '@/components/Layout/MobileMenuButton'
 import ThemeSwitch from '@/components/ui/ThemeSwitch'
 import ConfirmDialog from '@/components/ui/ConfirmDialog'
@@ -12,6 +12,7 @@ import { useKitchenData } from '@/context/KitchenDataContext'
 import { useToast } from '@/components/ui/Toaster'
 import { KEYS } from '@/lib/store/local'
 import AvoidPicker from '@/components/Kitchen/AvoidPicker'
+import FamilyEditor from '@/components/Kitchen/FamilyEditor'
 import { DIETS, SKILLS, GOAL_PRESETS } from '@/lib/kitchen/taste'
 
 export default function SettingsPage() {
@@ -74,6 +75,12 @@ export default function SettingsPage() {
 
                 <div className="flex-1 overflow-y-auto overscroll-contain elegant-scrollbar py-6 sm:py-8 w-full">
                     <div className="max-w-2xl mx-auto w-full px-4 sm:px-6 md:px-10 space-y-5">
+
+                        <div id="family" className="scroll-mt-6">
+                            <Section icon={Users} title="Who you cook for" hint="Recipes serve the right number, and the meal plan shows each person’s calories and protein.">
+                                <FamilyEditor family={settings.family} onChange={(family) => updateSettings({ family })} />
+                            </Section>
+                        </div>
 
                         <Section icon={Target} title="Daily calorie goal" hint="Used across the calorie tracker and your dashboard.">
                             <div className="flex flex-wrap gap-2">
@@ -191,7 +198,7 @@ export default function SettingsPage() {
                             </div>
                         </Section>
 
-                        <Section icon={Download} title="Your data" hint="Everything lives in this browser. Take it or wipe it.">
+                        <Section icon={Download} title="Your data" hint="Recipes, plans and logs live in this browser. Your diet, allergies and family are also saved to your account when you’re signed in.">
                             <div className="flex flex-wrap gap-2">
                                 <button
                                     onClick={exportData}

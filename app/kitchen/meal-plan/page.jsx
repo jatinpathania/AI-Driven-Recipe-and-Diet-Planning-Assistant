@@ -14,6 +14,7 @@ import { sendChatMessage } from '@/utils/api'
 import { useGuestQuota, isGuestLimitError } from '@/lib/guestQuota'
 import { weekKeys, parseDateKey, dayName, startOfWeek } from '@/lib/date'
 import { amountsLabel, portionLabel } from '@/lib/kitchen/meal'
+import FamilyDay from '@/components/Kitchen/FamilyDay'
 
 const totalKcal = (day) => MEAL_SLOTS.reduce((s, slot) => s + (day[slot] || []).reduce((n, m) => n + (m.calories || 0), 0), 0)
 const countMeals = (day) => MEAL_SLOTS.reduce((s, slot) => s + (day[slot]?.length || 0), 0)
@@ -204,6 +205,8 @@ export default function MealPlanPage() {
 
                         {/* Week at a glance — numbers as visuals */}
                         <div className="space-y-4">
+                            <FamilyDay meals={MEAL_SLOTS.flatMap((slot) => day[slot] || [])} dayLabel={selected ? dayName(selected) : 'Today'} />
+
                             <div className="premium-card flex items-center gap-4 p-5">
                                 <ProgressRing value={stats.total ? stats.done / stats.total : 0} size={84} stroke={8} label="Meals eaten this week">
                                     <span className="text-lg font-extrabold text-[var(--text-main)]">{stats.done}</span>

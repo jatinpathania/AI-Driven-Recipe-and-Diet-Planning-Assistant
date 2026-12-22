@@ -9,6 +9,7 @@ import CommandPalette from '@/components/ui/CommandPalette'
 import PremiumLayout from '@/components/Layout/PremiumLayout'
 import TimerDock from '@/components/ui/TimerDock'
 import TasteQuiz from '@/components/Kitchen/TasteQuiz'
+import PreferencesSync from '@/components/Kitchen/PreferencesSync'
 
 export default function KitchenLayout({ children }) {
     return (
@@ -20,6 +21,7 @@ export default function KitchenLayout({ children }) {
                         {/* Overlays live outside the shell so they sit above everything. */}
                         <TimerDock />
                         <TasteQuiz />
+                        <PreferencesSync />
                         <CommandPalette />
                     </TimersProvider>
                 </ToastProvider>

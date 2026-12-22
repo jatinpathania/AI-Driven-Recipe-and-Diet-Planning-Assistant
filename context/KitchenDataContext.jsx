@@ -42,6 +42,8 @@ export const DEFAULT_SETTINGS = {
     units: 'metric',
     maxCookTime: 60,
     avoid: [],
+    // Who the kitchen cooks for: [{ id, name, age, sex, activity }] (lib/kitchen/family.js).
+    family: [],
     // Cook mode starts a step's timer by itself when you reach that step.
     autoStepTimers: true,
 }
@@ -109,6 +111,7 @@ const toMeal = (meal) => {
         // AI-planned meals carry amounts for one person (lib/kitchen/meal.js).
         ...(items.length ? { items } : {}),
         ...(weight ? { weight } : {}),
+        ...(Number(base.protein) > 0 && Number(base.protein) < 200 ? { protein: Math.round(Number(base.protein)) } : {}),
         ...(base.source ? { source: String(base.source).slice(0, 20) } : {}),
     }
 }
@@ -436,7 +439,7 @@ export const KitchenDataProvider = ({ children }) => {
             if (m.id !== id) return m
             if (!clean.name || clean.name === m.name) return { ...m, ...clean }
             // A renamed meal is a different dish, so its amounts no longer apply.
-            const { items, weight, ...rest } = m
+            const { items, weight, protein, ...rest } = m
             return { ...rest, ...clean }
         }) }))
         updateJSON(KEYS.calories, EMPTY_OBJ, (log) => {

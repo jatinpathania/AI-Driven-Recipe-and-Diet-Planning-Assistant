@@ -24,6 +24,7 @@ import RecipeSheet from '@/components/Kitchen/RecipeSheet'
 import Tilt from '@/components/ui/Tilt'
 import { dietConflicts } from '@/lib/kitchen/diet'
 import { tasteSummary } from '@/lib/kitchen/taste'
+import { cleanFamily, familySummary, isChild } from '@/lib/kitchen/family'
 import { openTasteQuiz, useTaste } from '@/lib/kitchen/useTaste'
 
 /* ── Chat transcript in sessionStorage ────────────────────────
@@ -117,6 +118,8 @@ const STARTERS = [
     { Icon: Sprout, label: 'Veggie tonight', prompt: 'An easy vegetarian dinner idea' },
 ]
 
+const KIDS_STARTER = { Icon: Sprout, label: 'Kids’ lunchbox', prompt: 'Lunchbox ideas my kids will eat, with enough protein' }
+
 const greetingFor = (h) => {
     if (h == null) return 'Hello'
     if (h < 5) return 'Late night'
@@ -150,10 +153,12 @@ export default function KitchenDashboard() {
     const daySalt = today ? Number(today.replaceAll('-', '')) : 0
     const picks = useMemo(() => suggestionsFor(settings, 4, daySalt), [settings, daySalt])
     // Don't offer a vegan "I have chicken".
-    const starters = useMemo(
-        () => STARTERS.map((s) => (s.plain && dietConflicts([s.prompt], settings).length ? { ...s, prompt: s.plain } : s)),
-        [settings]
-    )
+    const starters = useMemo(() => {
+        const list = STARTERS.map((s) => (s.plain && dietConflicts([s.prompt], settings).length ? { ...s, prompt: s.plain } : s))
+        // A family with children gets the question parents ask most.
+        return cleanFamily(settings.family).some(isChild) ? [KIDS_STARTER, ...list.slice(0, 3)] : list
+    }, [settings])
+    const cookingFor = familySummary(settings.family)
 
     // Follow the conversation; never scroll the welcome screen past its own heading.
     useEffect(() => {
@@ -275,7 +280,7 @@ export default function KitchenDashboard() {
                         {activeCook && <ResumeBanner cook={activeCook} />}
 
                         {empty ? (
-                            <Welcome name={name} starters={starters} taste={taste ? tasteSummary(settings, taste) : ''} picks={picks} onPrompt={send} onOpen={setSheet} busy={busy} />
+                            <Welcome name={name} starters={starters} taste={taste ? [tasteSummary(settings, taste), cookingFor && `cooking for ${cookingFor}`].filter(Boolean).join(' · ') : ''} picks={picks} onPrompt={send} onOpen={setSheet} busy={busy} />
                         ) : (
                             messages.map((m) => <ChatMessage key={m.id} message={m} userInitial={initial} />)
                         )}
@@ -322,7 +327,7 @@ export default function KitchenDashboard() {
                                         send()
                                     }
                                 }}
-                                placeholder={speech.listening ? 'Listening…' : 'What’s in your fridge?'}
+                                placeholder={speech.listening ? 'Listening…' : 'A dish, what’s in your fridge, or a food question'}
                                 className="max-h-[140px] flex-1 resize-none bg-transparent py-2 text-sm text-[var(--text-main)] outline-none placeholder:text-[var(--text-muted)]"
                             />
                             {speech.supported && (
@@ -389,7 +394,7 @@ function QuotaChip({ quota }) {
             </span>
             {spent ? (
                 <button type="button" onClick={() => openGuestGate()} className="flex items-center gap-1 font-bold text-[var(--brand)] hover:underline">
-                    <LogIn className="h-3 w-3" /> Sign in for unlimited AI
+                    <LogIn className="h-3 w-3" /> Sign in for more AI, free
                 </button>
             ) : (
                 <span>{quota.remaining} free prompt{quota.remaining === 1 ? '' : 's'} left</span>
@@ -439,7 +444,7 @@ function Welcome({ name, starters, taste, picks, onPrompt, onOpen, busy }) {
                 >
                     What are we cooking{name ? `, ${name}` : ''}?
                 </motion.h2>
-                <p className="mt-1.5 text-sm text-[var(--text-muted)]">Ingredients in, recipe out.</p>
+                <p className="mt-1.5 text-sm text-[var(--text-muted)]">Ask for a recipe, meal ideas, or what your family needs to eat.</p>
                 <button
                     type="button"
                     onClick={openTasteQuiz}

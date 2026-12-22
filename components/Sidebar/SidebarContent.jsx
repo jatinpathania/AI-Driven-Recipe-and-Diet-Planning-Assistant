@@ -17,20 +17,35 @@ import { useTimers } from '@/context/TimersContext'
 import { useGuestQuota } from '@/lib/guestQuota'
 import { openCommandPalette } from '@/components/ui/CommandPalette'
 
-const MAIN_NAV = [
-    { href: '/kitchen', label: 'Chat', Icon: MessageSquare },
-    { href: '/kitchen/recipes', label: 'Recipes', Icon: BookOpen },
-    { href: '/kitchen/favourites', label: 'Favourites', Icon: Heart, badge: 'favourites' },
-    { href: '/kitchen/meal-plan', label: 'Meal Plan', Icon: Calendar },
-    { href: '/kitchen/veg-planner', label: 'Week Planner', Icon: Carrot },
-    { href: '/kitchen/cook', label: 'Cook', Icon: ChefHat, badge: 'cook' },
-]
-
-const TOOL_NAV = [
-    { href: '/kitchen/timer', label: 'Timers', Icon: Timer, badge: 'timers' },
-    { href: '/kitchen/calories', label: 'Calories', Icon: Flame },
-    { href: '/kitchen/shopping', label: 'Shopping', Icon: ShoppingCart, badge: 'shopping' },
-    { href: '/kitchen/settings', label: 'Settings', Icon: Settings },
+// Grouped by what the cook is trying to do, in the order a week goes:
+// decide what to eat, buy it, cook it, keep track.
+const NAV_GROUPS = [
+    {
+        label: 'Decide',
+        items: [
+            { href: '/kitchen', label: 'Ask Flavour', Icon: MessageSquare },
+            { href: '/kitchen/meal-plan', label: 'Meal plan', Icon: Calendar },
+            { href: '/kitchen/veg-planner', label: 'Plan from my vegetables', Icon: Carrot },
+        ],
+    },
+    {
+        label: 'Shop and cook',
+        items: [
+            { href: '/kitchen/shopping', label: 'Shopping list', Icon: ShoppingCart, badge: 'shopping' },
+            { href: '/kitchen/recipes', label: 'Recipes', Icon: BookOpen },
+            { href: '/kitchen/favourites', label: 'Favourites', Icon: Heart, badge: 'favourites' },
+            { href: '/kitchen/cook', label: 'Cook mode', Icon: ChefHat, badge: 'cook' },
+            { href: '/kitchen/timer', label: 'Timers', Icon: Timer, badge: 'timers' },
+        ],
+    },
+    {
+        label: 'Track',
+        items: [
+            { href: '/kitchen/calories', label: 'Calories', Icon: Flame },
+            { href: '/kitchen/settings', label: 'Family and settings', Icon: Settings },
+            { href: '/kitchen/upgrade', label: 'Flavour Pro', Icon: Sparkles },
+        ],
+    },
 ]
 
 const WORDS = ['AI', 'Cook', 'Plan', 'Track']
@@ -224,9 +239,12 @@ export default function SidebarContent() {
             </button>
 
             <nav aria-label="Kitchen" className="flex flex-col gap-0.5">
-                {MAIN_NAV.map(renderNav)}
-                <div className="my-2 h-px bg-[var(--border)]" />
-                {TOOL_NAV.map(renderNav)}
+                {NAV_GROUPS.map((group) => (
+                    <div key={group.label} className="mb-2 flex flex-col gap-0.5">
+                        <p className="px-3.5 pb-1 pt-1.5 text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">{group.label}</p>
+                        {group.items.map(renderNav)}
+                    </div>
+                ))}
             </nav>
 
             {activeCook && (
@@ -322,7 +340,7 @@ export default function SidebarContent() {
                         href="/login"
                         className="mt-2 flex items-center justify-center gap-2 rounded-xl border border-[var(--brand)]/40 py-2 text-xs font-bold text-[var(--brand)] transition-colors hover:bg-[var(--brand-light)]"
                     >
-                        <LogIn size={13} /> Sign in for unlimited AI <Sparkles size={12} />
+                        <LogIn size={13} /> Sign in for more AI, free <Sparkles size={12} />
                     </Link>
                 )}
             </div>

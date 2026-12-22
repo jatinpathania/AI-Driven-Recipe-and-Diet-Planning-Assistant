@@ -7,6 +7,7 @@ import { ArrowLeft, X } from 'lucide-react'
 import { useKitchenData } from '@/context/KitchenDataContext'
 import { useToast } from '@/components/ui/Toaster'
 import AvoidPicker from '@/components/Kitchen/AvoidPicker'
+import FamilyEditor from '@/components/Kitchen/FamilyEditor'
 import { DIETS, SKILLS, GOAL_PRESETS, addAvoid } from '@/lib/kitchen/taste'
 import { OPEN_TASTE_EVENT, useTaste } from '@/lib/kitchen/useTaste'
 
@@ -36,6 +37,7 @@ export default function TasteQuiz() {
 const STEPS = [
     { title: 'How do you eat?', hint: 'Every recipe and meal plan will follow this.' },
     { title: 'Any allergies or foods to avoid?', hint: 'Pick all that apply. We’ll keep them out of what we suggest.' },
+    { title: 'Who do you cook for?', hint: 'Add yourself and your family. You can skip this and add them later in Settings.' },
     { title: 'How do you cook?', hint: 'Sets how much detail you get and your daily calorie target.' },
 ]
 
@@ -55,6 +57,7 @@ function Quiz({ taste, onClose }) {
     const [avoid, setAvoid] = useState(() => (fresh ? [] : settings.avoid || []))
     const [noneToAvoid, setNoneToAvoid] = useState(() => known && !settings.avoid?.length)
     const [draft, setDraft] = useState('')
+    const [family, setFamily] = useState(() => (fresh ? [] : settings.family || []))
     const [skill, setSkill] = useState(settings.skill)
     const [goal, setGoal] = useState(settings.dailyCalorieGoal)
 
@@ -65,7 +68,7 @@ function Quiz({ taste, onClose }) {
         titleRef.current?.focus()
     }, [step])
 
-    const ready = [!!diet, noneToAvoid || avoid.length > 0 || !!draft.trim(), true][step]
+    const ready = [!!diet, noneToAvoid || avoid.length > 0 || !!draft.trim(), true, true][step]
     const goals = GOAL_PRESETS.includes(goal) ? GOAL_PRESETS : [...GOAL_PRESETS, goal].sort((a, b) => a - b)
 
     // Each answer is saved as it's confirmed, so closing halfway keeps it.
@@ -88,6 +91,10 @@ function Quiz({ taste, onClose }) {
             updateSettings({ avoid: list })
             return setStep(2)
         }
+        if (step === 2) {
+            updateSettings({ family })
+            return setStep(3)
+        }
         updateSettings({ skill, dailyCalorieGoal: goal })
         taste.mark('done')
         onClose()
@@ -96,7 +103,7 @@ function Quiz({ taste, onClose }) {
 
     const close = () => {
         // Past the allergy step, everything that matters has been answered.
-        taste.mark(known || step === 2 ? 'done' : 'skipped')
+        taste.mark(known || step >= 2 ? 'done' : 'skipped')
         onClose()
     }
 
@@ -190,7 +197,9 @@ function Quiz({ taste, onClose }) {
                         </>
                     )}
 
-                    {step === 2 && (
+                    {step === 2 && <FamilyEditor family={family} onChange={setFamily} />}
+
+                    {step === 3 && (
                         <>
                             <div className="grid gap-2 sm:grid-cols-3">
                                 {SKILLS.map((s) => (
@@ -218,10 +227,10 @@ function Quiz({ taste, onClose }) {
                             <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back
                         </button>
                     ) : (
-                        <span className="text-[11px] text-[var(--text-muted)]">Saved on this device. Change it any time.</span>
+                        <span className="text-[11px] text-[var(--text-muted)]">Change it any time in Settings.</span>
                     )}
                     <button type="button" onClick={next} disabled={!ready} className="rounded-xl bg-[var(--brand)] px-6 py-2.5 text-sm font-bold text-black transition-colors hover:bg-[var(--brand-hover)] disabled:opacity-40">
-                        {step < 2 ? 'Next' : known ? 'Save' : 'Start cooking'}
+                        {step < 3 ? (step === 2 && !family.length ? 'Skip' : 'Next') : known ? 'Save' : 'Start cooking'}
                     </button>
                 </div>
             </motion.div>

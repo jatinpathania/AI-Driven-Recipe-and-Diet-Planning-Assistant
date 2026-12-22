@@ -241,7 +241,7 @@ export function Pricing() {
 /* ── FAQ ──────────────────────────────────────────────────── */
 const FAQS = [
     { q: 'Do I need to list every ingredient?', a: 'No — roughly is fine; it fills in the pantry staples.' },
-    { q: 'How many free prompts do I get?', a: 'Three as a guest; a free account makes it unlimited.' },
+    { q: 'How many free prompts do I get?', a: 'Three as a guest. A free account gets 20 AI requests every day.' },
     { q: 'Can it handle allergies and diets?', a: 'Yes — set them once in Settings and every suggestion respects them.' },
     { q: 'Does it work on my phone?', a: 'Yes — it’s mobile-first and keeps the screen awake while you cook.' },
     { q: 'Is my data private?', a: 'It stays in your account, and you can export or wipe it anytime.' },
