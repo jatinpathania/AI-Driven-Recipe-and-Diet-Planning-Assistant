@@ -42,6 +42,7 @@ Unit tests cover the pure helpers only (diet checks, meal amounts, family target
   - success: `{ success: true, message, data }`
   - failure: `{ success: false, message }` with the right HTTP status (400 / 401 / 404 / 500)
 - Login returns the token at `data.token`.
+- `POST /api/auth/google` `{ idToken }` is Google sign-in for the mobile app: it verifies Google's ID token (`lib/auth/googleToken.js`, audience must be `GOOGLE_CLIENT_ID` or one of `GOOGLE_EXTRA_CLIENT_IDS`) and returns the same `data.token` as login.
 
 **Changing an existing route:** don't rename, remove, or change the type of a response field without checking `../Frontend/src` for uses — old app builds in users' hands can't be updated instantly. Prefer adding fields over changing them.
 
